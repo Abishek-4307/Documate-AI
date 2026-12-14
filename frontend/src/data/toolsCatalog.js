@@ -1,0 +1,481 @@
+/**
+ * Centralized catalog for DocuMate AI PDF tools, AI capabilities, and benefits.
+ */
+
+export const TOOL_CATEGORIES = [
+  {
+    id: "organization",
+    name: "PDF Organization",
+    description:
+      "Combine, split, reorder, and structure multi-page PDF files with precision.",
+    tools: [
+      {
+        id: "merge-pdf",
+        name: "Merge PDF",
+        description:
+          "Combine multiple PDF files into a single, well-ordered document.",
+        icon: "Layers",
+        route: "/tools/merge-pdf",
+        popular: true,
+        accent: "blue",
+      },
+      {
+        id: "split-pdf",
+        name: "Split PDF",
+        description:
+          "Separate a PDF into individual pages or custom page ranges.",
+        icon: "Scissors",
+        route: "/tools/split-pdf",
+        popular: true,
+        accent: "violet",
+      },
+      {
+        id: "organize-pdf",
+        name: "Organize PDF",
+        description:
+          "Sort, rearrange, and structure pages inside your PDF document.",
+        icon: "LayoutGrid",
+        route: "/tools/organize-pdf",
+        popular: true,
+        accent: "blue",
+      },
+      {
+        id: "remove-pages",
+        name: "Remove Pages",
+        description:
+          "Select and delete unwanted pages from any PDF in seconds.",
+        icon: "FileMinus",
+        route: null,
+        popular: false,
+        accent: "violet",
+      },
+      {
+        id: "extract-pages",
+        name: "Extract Pages",
+        description:
+          "Pull specific pages out of a PDF into a clean standalone file.",
+        icon: "FileOutput",
+        route: null,
+        popular: false,
+        accent: "blue",
+      },
+      {
+        id: "rotate-pdf",
+        name: "Rotate PDF",
+        description:
+          "Fix sideways or upside-down PDF pages permanently in bulk.",
+        icon: "RotateCw",
+        route: null,
+        popular: true,
+        accent: "violet",
+      },
+      {
+        id: "add-page-numbers-org",
+        name: "Add Page Numbers",
+        description:
+          "Insert clean, customizable page numbering across your document.",
+        icon: "Hash",
+        route: null,
+        popular: false,
+        accent: "blue",
+      },
+    ],
+  },
+  {
+    id: "compression",
+    name: "PDF Compression",
+    description:
+      "Reduce PDF file size for faster sharing while preserving readability.",
+    tools: [
+      {
+        id: "compress-pdf",
+        name: "Compress PDF",
+        description:
+          "Optimize PDF file size for email and web uploads without losing clarity.",
+        icon: "Minimize2",
+        route: "/tools/compress-pdf",
+        popular: true,
+        accent: "blue",
+      },
+    ],
+  },
+  {
+    id: "conversion",
+    name: "PDF Conversion",
+    description:
+      "Convert documents and images seamlessly between PDF and Office formats.",
+    tools: [
+      {
+        id: "pdf-to-word",
+        name: "PDF to Word",
+        description:
+          "Turn PDF documents into editable DOCX files with layout fidelity.",
+        icon: "FileText",
+        route: "/tools/pdf-to-word",
+        popular: true,
+        accent: "blue",
+      },
+      {
+        id: "word-to-pdf",
+        name: "Word to PDF",
+        description:
+          "Convert DOC and DOCX documents into universally shareable PDFs.",
+        icon: "FileUp",
+        route: "/tools/word-to-pdf",
+        popular: true,
+        accent: "violet",
+      },
+      {
+        id: "pdf-to-excel",
+        name: "PDF to Excel",
+        description:
+          "Extract structured tables from PDFs straight into Excel spreadsheets.",
+        icon: "Table",
+        route: null,
+        popular: false,
+        accent: "blue",
+      },
+      {
+        id: "excel-to-pdf",
+        name: "Excel to PDF",
+        description:
+          "Convert spreadsheets and charts into print-ready PDF reports.",
+        icon: "FileSpreadsheet",
+        route: null,
+        popular: false,
+        accent: "violet",
+      },
+      {
+        id: "pdf-to-powerpoint",
+        name: "PDF to PowerPoint",
+        description:
+          "Transform PDF pages into editable presentation slides effortlessly.",
+        icon: "Presentation",
+        route: null,
+        popular: false,
+        accent: "blue",
+      },
+      {
+        id: "powerpoint-to-pdf",
+        name: "PowerPoint to PDF",
+        description:
+          "Save slide decks as crisp, fixed-layout PDF handouts.",
+        icon: "MonitorPlay",
+        route: null,
+        popular: false,
+        accent: "violet",
+      },
+      {
+        id: "pdf-to-jpg",
+        name: "PDF to JPG",
+        description:
+          "Export every PDF page as a high-resolution JPG image file.",
+        icon: "Image",
+        route: "/tools/pdf-to-jpg",
+        popular: true,
+        accent: "violet",
+      },
+      {
+        id: "jpg-to-pdf",
+        name: "JPG to PDF",
+        description:
+          "Package photos and scanned JPG images into a single PDF file.",
+        icon: "Images",
+        route: null,
+        popular: false,
+        accent: "blue",
+      },
+    ],
+  },
+  {
+    id: "editing",
+    name: "PDF Editing",
+    description:
+      "Annotate, brand, and polish documents with clean visual controls.",
+    tools: [
+      {
+        id: "edit-pdf",
+        name: "Edit PDF",
+        description:
+          "Add text, highlights, shapes, and annotations directly onto PDF pages.",
+        icon: "FilePenLine",
+        route: null,
+        popular: false,
+        accent: "blue",
+      },
+      {
+        id: "add-watermark",
+        name: "Add Watermark",
+        description:
+          "Stamp custom text or image watermarks to brand or mark drafts.",
+        icon: "Stamp",
+        route: null,
+        popular: false,
+        accent: "violet",
+      },
+      {
+        id: "add-page-numbers-edit",
+        name: "Add Page Numbers",
+        description:
+          "Configure typography, margins, and positions for PDF page numbers.",
+        icon: "ListOrdered",
+        route: null,
+        popular: false,
+        accent: "blue",
+      },
+    ],
+  },
+  {
+    id: "security",
+    name: "PDF Security",
+    description:
+      "Control access, sign approvals, and protect sensitive document content.",
+    tools: [
+      {
+        id: "protect-pdf",
+        name: "Protect PDF",
+        description:
+          "Encrypt sensitive PDFs with strong password protection and permissions.",
+        icon: "Lock",
+        route: null,
+        popular: false,
+        accent: "blue",
+      },
+      {
+        id: "unlock-pdf",
+        name: "Unlock PDF",
+        description:
+          "Remove known password restrictions from authorized PDF files.",
+        icon: "Unlock",
+        route: null,
+        popular: false,
+        accent: "violet",
+      },
+      {
+        id: "sign-pdf",
+        name: "Sign PDF",
+        description:
+          "Apply clean digital signatures and initials to contracts and forms.",
+        icon: "PenTool",
+        route: null,
+        popular: false,
+        accent: "blue",
+      },
+      {
+        id: "redact-pdf",
+        name: "Redact PDF",
+        description:
+          "Permanently obscure confidential text and sensitive information.",
+        icon: "EyeOff",
+        route: null,
+        popular: false,
+        accent: "violet",
+      },
+    ],
+  },
+];
+
+export const POPULAR_TOOLS = TOOL_CATEGORIES.flatMap((category) =>
+  category.tools.filter((tool) => tool.popular)
+);
+
+export const TOOL_WORKSPACES = {
+  "merge-pdf": {
+    id: "merge-pdf",
+    name: "Merge PDF",
+    category: "PDF Organization",
+    description:
+      "Select two or more PDF documents to combine into a single unified file.",
+    actionLabel: "Merge PDF",
+    accept: ".pdf,application/pdf",
+    allowedExtensions: [".pdf"],
+    formatLabel: "PDF (.pdf)",
+    multiple: true,
+    minFiles: 2,
+    maxFiles: 20,
+    maxSizeMB: 25,
+    icon: "Layers",
+    optionsTitle: "Merge Order",
+    optionsDescription:
+      "Files will be combined in the order shown below once processing is enabled.",
+  },
+  "split-pdf": {
+    id: "split-pdf",
+    name: "Split PDF",
+    category: "PDF Organization",
+    description:
+      "Upload a PDF file and choose how you want to separate pages into new documents.",
+    actionLabel: "Split PDF",
+    accept: ".pdf,application/pdf",
+    allowedExtensions: [".pdf"],
+    formatLabel: "PDF (.pdf)",
+    multiple: false,
+    minFiles: 1,
+    maxFiles: 1,
+    maxSizeMB: 25,
+    icon: "Scissors",
+    modes: [
+      { id: "ranges", label: "Split by page range" },
+      { id: "every-page", label: "Extract every page" },
+    ],
+  },
+  "compress-pdf": {
+    id: "compress-pdf",
+    name: "Compress PDF",
+    category: "PDF Compression",
+    description:
+      "Reduce PDF file size while keeping text crisp and images clear.",
+    actionLabel: "Compress PDF",
+    accept: ".pdf,application/pdf",
+    allowedExtensions: [".pdf"],
+    formatLabel: "PDF (.pdf)",
+    multiple: true,
+    minFiles: 1,
+    maxFiles: 5,
+    maxSizeMB: 25,
+    icon: "Minimize2",
+    modes: [
+      { id: "recommended", label: "Recommended (Balanced quality)" },
+      { id: "extreme", label: "Extreme (Smallest size)" },
+      { id: "light", label: "Light (Highest quality)" },
+    ],
+  },
+  "pdf-to-word": {
+    id: "pdf-to-word",
+    name: "PDF to Word",
+    category: "PDF Conversion",
+    description:
+      "Convert a PDF document into an editable Microsoft Word (.docx) file.",
+    actionLabel: "Convert to Word",
+    accept: ".pdf,application/pdf",
+    allowedExtensions: [".pdf"],
+    formatLabel: "PDF (.pdf)",
+    multiple: false,
+    minFiles: 1,
+    maxFiles: 1,
+    maxSizeMB: 25,
+    icon: "FileText",
+  },
+  "word-to-pdf": {
+    id: "word-to-pdf",
+    name: "Word to PDF",
+    category: "PDF Conversion",
+    description:
+      "Convert Microsoft Word (.doc or .docx) documents into clean, portable PDFs.",
+    actionLabel: "Convert to PDF",
+    accept:
+      ".doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    allowedExtensions: [".doc", ".docx"],
+    formatLabel: "Word (.doc, .docx)",
+    multiple: false,
+    minFiles: 1,
+    maxFiles: 1,
+    maxSizeMB: 25,
+    icon: "FileUp",
+  },
+  "pdf-to-jpg": {
+    id: "pdf-to-jpg",
+    name: "PDF to JPG",
+    category: "PDF Conversion",
+    description:
+      "Convert pages of a PDF document into crisp, high-resolution JPG images.",
+    actionLabel: "Convert to JPG",
+    accept: ".pdf,application/pdf",
+    allowedExtensions: [".pdf"],
+    formatLabel: "PDF (.pdf)",
+    multiple: false,
+    minFiles: 1,
+    maxFiles: 1,
+    maxSizeMB: 25,
+    icon: "Image",
+    modes: [
+      { id: "pages", label: "Convert each page to JPG" },
+      { id: "images", label: "Extract embedded images" },
+    ],
+  },
+  "organize-pdf": {
+    id: "organize-pdf",
+    name: "Organize PDF",
+    category: "PDF Organization",
+    description:
+      "Prepare a PDF file to reorder, rotate, or delete pages visually.",
+    actionLabel: "Organize PDF",
+    accept: ".pdf,application/pdf",
+    allowedExtensions: [".pdf"],
+    formatLabel: "PDF (.pdf)",
+    multiple: false,
+    minFiles: 1,
+    maxFiles: 1,
+    maxSizeMB: 25,
+    icon: "LayoutGrid",
+  },
+};
+
+export const AI_FEATURES = [
+  {
+    id: "chat-with-pdf",
+    title: "Chat with PDF",
+    description:
+      "Ask natural-language questions and get cited answers directly from lengthy contracts, papers, or manuals.",
+    icon: "MessageSquareText",
+  },
+  {
+    id: "ai-pdf-summary",
+    title: "AI PDF Summary",
+    description:
+      "Distill multi-page reports into executive briefs, bullet takeaways, and key action items in seconds.",
+    icon: "Sparkles",
+  },
+  {
+    id: "ai-notes-generator",
+    title: "AI Notes Generator",
+    description:
+      "Transform study guides, lectures, and handbooks into structured revision notes and practice questions.",
+    icon: "NotebookPen",
+  },
+  {
+    id: "document-translation",
+    title: "Document Translation",
+    description:
+      "Translate entire PDFs across languages while keeping headings, tables, and document intent intact.",
+    icon: "Languages",
+  },
+  {
+    id: "ai-document-analysis",
+    title: "AI Document Analysis",
+    description:
+      "Identify clauses, key entities, obligations, and structural insights automatically across your documents.",
+    icon: "ScanSearch",
+  },
+];
+
+export const WHY_DOCUMATE_BENEFITS = [
+  {
+    id: "easy-management",
+    title: "Easy PDF Management",
+    description:
+      "Clean, distraction-free workflows designed so anyone can merge, split, or convert documents in seconds.",
+    icon: "Zap",
+  },
+  {
+    id: "ai-assistance",
+    title: "AI-Powered Document Assistance",
+    description:
+      "Built from the ground up to pair essential PDF utilities with intelligent summarization, Q&A, and analysis.",
+    icon: "BrainCircuit",
+  },
+  {
+    id: "secure-handling",
+    title: "Secure Document Handling",
+    description:
+      "Privacy-first architecture with explicit file validation, encrypted transport, and strict access controls.",
+    icon: "ShieldCheck",
+  },
+  {
+    id: "simple-ux",
+    title: "Simple User Experience",
+    description:
+      "Fast, responsive interface across desktop and mobile without cluttered ads or confusing menus.",
+    icon: "Smile",
+  },
+];

@@ -1,0 +1,100 @@
+import { useState } from "react";
+import { FileText, Menu, X } from "lucide-react";
+import { Link, NavLink } from "react-router-dom";
+import Button from "./Button";
+import MobileMenu from "./MobileMenu";
+
+const NAV_LINKS = [
+  { label: "Home", to: "/" },
+  { label: "All Tools", to: "/tools" },
+  { label: "AI Features", to: "/#ai-features" },
+  { label: "Pricing", to: "/#pricing" },
+];
+
+export default function Navbar() {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  return (
+    <header className="sticky top-0 z-40 border-b border-slate-200/90 bg-white/95 backdrop-blur-sm">
+      <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6 lg:px-8">
+        <Link
+          to="/"
+          className="flex items-center gap-2.5 text-lg font-bold tracking-tight text-slate-900"
+          onClick={() => setMobileMenuOpen(false)}
+        >
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 text-white shadow-xs">
+            <FileText className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <span>
+            DocuMate <span className="text-violet-600">AI</span>
+          </span>
+        </Link>
+
+        <nav
+          aria-label="Primary Navigation"
+          className="hidden items-center gap-7 md:flex"
+        >
+          {NAV_LINKS.map((item) =>
+            item.to.includes("#") ? (
+              <Link
+                key={item.to}
+                to={item.to}
+                className="text-sm font-medium text-slate-600 transition-colors hover:text-blue-600"
+              >
+                {item.label}
+              </Link>
+            ) : (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.to === "/"}
+                className={({ isActive }) =>
+                  `text-sm font-medium transition-colors ${
+                    isActive
+                      ? "text-blue-600"
+                      : "text-slate-600 hover:text-blue-600"
+                  }`
+                }
+              >
+                {item.label}
+              </NavLink>
+            )
+          )}
+        </nav>
+
+        <div className="hidden items-center gap-3 md:flex">
+          <Link
+            to="/login"
+            className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900"
+          >
+            Login
+          </Link>
+          <Button to="/register" variant="primary" size="sm">
+            Get Started
+          </Button>
+        </div>
+
+        <button
+          type="button"
+          className="inline-flex items-center justify-center rounded-lg p-2 text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 md:hidden"
+          aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+          aria-expanded={mobileMenuOpen}
+          aria-controls="mobile-navigation"
+          onClick={() => setMobileMenuOpen((prev) => !prev)}
+        >
+          {mobileMenuOpen ? (
+            <X className="h-6 w-6" aria-hidden="true" />
+          ) : (
+            <Menu className="h-6 w-6" aria-hidden="true" />
+          )}
+        </button>
+      </div>
+
+      <MobileMenu
+        isOpen={mobileMenuOpen}
+        onClose={() => setMobileMenuOpen(false)}
+        navLinks={NAV_LINKS}
+      />
+    </header>
+  );
+}

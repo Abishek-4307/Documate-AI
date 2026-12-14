@@ -1,0 +1,23 @@
+# Core Web Framework
+fastapi>=0.115.0,<1.0.0
+uvicorn[standard]>=0.34.0,<1.0.0
+
+# Validation & Settings
+pydantic>=2.10.0,<3.0.0
+pydantic-settings>=2.7.0,<3.0.0
+python-dotenv>=1.0.1,<2.0.0
+
+# Database & Migrations (PostgreSQL / Supabase compatible)
+SQLAlchemy>=2.0.36,<3.0.0
+alembic>=1.14.0,<2.0.0
+psycopg[binary]>=3.2.0,<4.0.0
+psycopg2-binary>=2.9.10,<3.0.0
+
+# Security Dependencies (prepared for Phase 3 authentication)
+passlib[bcrypt]>=1.7.4,<2.0.0
+bcrypt>=4.0.1,<4.1.0
+PyJWT>=2.10.0,<3.0.0
+
+# Testing
+pytest>=8.3.0,<9.0.0
+httpx>=0.28.0,<1.0.0

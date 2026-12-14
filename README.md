@@ -1,0 +1,266 @@
+# DocuMate AI
+
+> **Your Complete PDF Toolkit, Powered by AI.**
+
+## 1. Project Introduction
+
+**DocuMate AI** is a production-ready, AI-powered PDF management platform inspired by iLovePDF. It combines classic document utilities (merging, splitting, compressing, converting, editing, securing, and OCR) with modern AI capabilities (document chat, summarization, translation, study notes/question generation, and deep document analysis) in a modular monorepo architecture.
+
+Currently, the repository implements **Phase 1: Project Architecture & Initial Setup**, establishing the foundational frontend, backend API, PostgreSQL/Supabase connectivity infrastructure, environment configuration, and security baseline.
+
+---
+
+## 2. Project Objectives
+
+- Provide a clean, scalable monorepo separating the web client, REST API, AI engine, and background workers.
+- Establish a secure, environment-driven configuration system with strict separation between development and production settings.
+- Prepare SQLAlchemy + Alembic database infrastructure compatible with both local PostgreSQL and managed Supabase PostgreSQL.
+- Verify reliable frontend-to-backend communication via Axios and CORS before introducing business features.
+
+---
+
+## 3. Main Features Planned
+
+- **Core PDF Utilities:** Merging, splitting, compression, format conversion, editing, and PDF security/encryption.
+- **Document Scanning & OCR:** Text extraction from scanned documents and images.
+- **AI Document Intelligence:**
+  - AI-powered PDF chat (RAG / Q&A).
+  - AI document summarization.
+  - AI multi-language translation.
+  - AI study notes and question generation.
+  - AI structured document analysis.
+- **User Experience:** User dashboards, authentication, and personal document management.
+
+---
+
+## 4. Technology Stack
+
+| Layer | Technologies |
+| :--- | :--- |
+| **Frontend** | React.js, Vite, JavaScript, Tailwind CSS, React Router, Axios, Lucide React |
+| **Backend** | Python, FastAPI, Uvicorn, SQLAlchemy, Pydantic, Pydantic Settings, Alembic |
+| **Database** | PostgreSQL (Local PostgreSQL & Supabase PostgreSQL compatible) |
+| **Security (Foundation)** | Environment-based configuration, CORS middleware, Passlib + bcrypt, PyJWT |
+| **Deployment Targets** | Vercel (Frontend), Render (Backend), Supabase (Managed PostgreSQL) |
+
+---
+
+## 5. Project Architecture
+
+DocuMate AI follows a layered monorepo architecture:
+
+- **`frontend/`**: Single-page React application built with Vite and Tailwind CSS. Communicates with the backend exclusively through a centralized Axios client (`src/services/api.js`) configured via `VITE_API_BASE_URL`.
+- **`backend/`**: Modular FastAPI service following a clean separation of concerns:
+  - `app/api/v1/` — Versioned HTTP route handlers.
+  - `app/core/` — Configuration, logging, SQLAlchemy engine/session management, and global exception handling.
+  - `app/schemas/` — Pydantic request/response contracts.
+  - `app/models/`, `app/repositories/`, `app/services/`, `app/middleware/`, `app/utils/` — Prepared layers for upcoming phases.
+  - `alembic/` — Database schema migration framework.
+- **`ai_engine/`**: Dedicated package boundaries for future AI pipelines (chat, embeddings, summarization, translation, analysis).
+- **`workers/`**: Dedicated package for future asynchronous background jobs (OCR, heavy PDF processing, embeddings).
+- **`docs/`**: Architecture notes and phase documentation.
+
+---
+
+## 6. Directory Structure
+
+```text
+DocuMate-AI/
+├── frontend/
+│   ├── public/
+│   ├── src/
+│   │   ├── assets/
+│   │   ├── components/
+│   │   ├── context/
+│   │   ├── hooks/
+│   │   ├── layouts/
+│   │   ├── pages/
+│   │   ├── services/
+│   │   ├── utils/
+│   │   ├── App.jsx
+│   │   ├── index.css
+│   │   └── main.jsx
+│   ├── .env.example
+│   ├── index.html
+│   ├── package.json
+│   └── vite.config.js
+├── backend/
+│   ├── alembic/
+│   │   ├── versions/
+│   │   ├── env.py
+│   │   └── script.py.mako
+│   ├── app/
+│   │   ├── api/
+│   │   │   └── v1/
+│   │   ├── core/
+│   │   ├── middleware/
+│   │   ├── models/
+│   │   ├── repositories/
+│   │   ├── schemas/
+│   │   ├── services/
+│   │   └── utils/
+│   ├── tests/
+│   ├── .env.example
+│   ├── alembic.ini
+│   ├── main.py
+│   └── requirements.txt
+├── ai_engine/
+│   ├── document_analysis/
+│   ├── document_chat/
+│   ├── embeddings/
+│   ├── summarization/
+│   └── translation/
+├── workers/
+├── docs/
+├── .gitignore
+└── README.md
+```
+
+---
+
+## 7. Prerequisites
+
+- **Node.js** (v18+ or v20+ LTS recommended) and **npm**
+- **Python** (3.11 or 3.12 recommended)
+- **PostgreSQL** (local PostgreSQL instance or a Supabase PostgreSQL project)
+- **Git** and **VS Code**
+
+---
+
+## 8. Installation Instructions
+
+Clone the repository and navigate into the project directory using Windows PowerShell:
+
+```powershell
+git clone <repository-url>
+cd "Documated AI"
+```
+
+---
+
+## 9. Frontend Setup
+
+```powershell
+cd frontend
+Copy-Item .env.example .env
+npm install
+```
+
+---
+
+## 10. Backend Setup
+
+```powershell
+cd backend
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install --upgrade pip
+pip install -r requirements.txt
+Copy-Item .env.example .env
+```
+
+---
+
+## 11. Database Configuration
+
+DocuMate AI supports both **Local PostgreSQL** and **Supabase PostgreSQL** via `DATABASE_URL` in `backend/.env`.
+
+### Local PostgreSQL Example
+
+```env
+DATABASE_URL=postgresql://postgres:your_password@localhost:5432/documate_ai
+```
+
+### Supabase PostgreSQL Example
+
+```env
+DATABASE_URL=postgresql://postgres.<project-ref>:your_password@aws-0-<region>.pooler.supabase.com:6543/postgres?sslmode=require
+```
+
+> **Note:** Both `postgres://` and `postgresql://` connection strings are automatically normalized by the backend configuration. In Phase 1, no application tables or destructive migrations are created yet; Alembic is initialized and configured to read `DATABASE_URL` dynamically.
+
+---
+
+## 12. Environment Configuration
+
+### Frontend (`frontend/.env`)
+
+```env
+VITE_API_BASE_URL=http://localhost:8000/api/v1
+```
+
+### Backend (`backend/.env`)
+
+```env
+APP_NAME=DocuMate AI
+ENVIRONMENT=development
+DATABASE_URL=
+SECRET_KEY=replace-with-a-secure-random-secret-key
+ALLOWED_ORIGINS=http://localhost:5173
+```
+
+Never commit `.env` files or expose backend secrets in frontend code. Only `.env.example` templates are tracked in Git.
+
+---
+
+## 13. Running Frontend
+
+From the `frontend/` directory in PowerShell:
+
+```powershell
+npm run dev
+```
+
+The Vite development server starts at `http://localhost:5173`.
+
+---
+
+## 14. Running Backend
+
+From the `backend/` directory (with `.venv` activated) in PowerShell:
+
+```powershell
+uvicorn main:app --reload --host 127.0.0.1 --port 8000
+```
+
+The FastAPI server starts at `http://127.0.0.1:8000`.
+
+### Running Backend Tests
+
+```powershell
+cd backend
+.\.venv\Scripts\python.exe -m pytest -v
+```
+
+---
+
+## 15. API Documentation
+
+When `ENVIRONMENT` is set to `development` or `staging`, interactive OpenAPI documentation is available at:
+
+- **Swagger UI:** `http://127.0.0.1:8000/docs`
+- **ReDoc:** `http://127.0.0.1:8000/redoc`
+
+### Phase 1 Endpoints
+
+| Method | Path | Description |
+| :--- | :--- | :--- |
+| `GET` | `/` | Root status confirmation (`{"message": "DocuMate AI Backend is Running"}`) |
+| `GET` | `/api/v1/health` | Live health check verifying backend availability, database connectivity (`SELECT 1`), and environment |
+
+---
+
+## 16. Development Roadmap
+
+- **Phase 1 (Completed):** Monorepo architecture, React + Vite + Tailwind setup, FastAPI core, PostgreSQL/Supabase connection & Alembic setup, Axios integration, and documentation.
+- **Phase 2 (Planned):** Core PDF tools (merge, split, compress, convert, edit, security).
+- **Phase 3 (Planned):** User authentication (JWT + password hashing), dashboards, and document storage.
+- **Phase 4 (Planned):** OCR pipeline and background task workers.
+- **Phase 5 (Planned):** AI Engine (PDF chat, summarization, translation, notes/question generation, document analysis).
+
+---
+
+## 17. Deployment Overview
+
+- **Frontend (Vercel):** Deploy the `frontend/` directory as a Vite project (`npm run build` outputting `dist/`), setting `VITE_API_BASE_URL` to the production Render API URL.
+- **Backend (Render):** Deploy the `backend/` directory as a Python Web Service running `uvicorn main:app --host 0.0.0.0 --port $PORT`, with `ENVIRONMENT=production`, `DATABASE_URL` pointing to Supabase PostgreSQL, a strong `SECRET_KEY`, and `ALLOWED_ORIGINS` set to the Vercel frontend origin.

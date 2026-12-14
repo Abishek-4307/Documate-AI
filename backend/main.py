@@ -1,0 +1,72 @@
+"""FastAPI application entry point for DocuMate AI."""
+
+import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.api.v1.router import api_v1_router
+from app.core.config import settings
+from app.core.database import engine
+from app.core.exceptions import register_exception_handlers
+from app.core.logging import configure_logging
+from app.schemas.health import RootResponse
+
+configure_logging(settings.LOG_LEVEL)
+logger = logging.getLogger(__name__)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    """Manage application startup and shutdown lifecycle hooks."""
+    logger.info(
+        "Starting %s v%s in %s mode",
+        settings.APP_NAME,
+        settings.APP_VERSION,
+        settings.ENVIRONMENT,
+    )
+    if not settings.SECRET_KEY and settings.is_production:
+        logger.warning("SECRET_KEY is empty in production environment.")
+
+    yield
+
+    if engine is not None:
+        engine.dispose()
+        logger.info("Database engine disposed cleanly.")
+
+
+def create_application() -> FastAPI:
+    """Create and configure the FastAPI application instance."""
+    app = FastAPI(
+        title=settings.APP_NAME,
+        description="Backend API for DocuMate AI — AI-Powered PDF Management Platform.",
+        version=settings.APP_VERSION,
+        docs_url="/docs" if not settings.is_production else None,
+        redoc_url="/redoc" if not settings.is_production else None,
+        openapi_url="/openapi.json" if not settings.is_production else None,
+        lifespan=lifespan,
+    )
+
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origins,
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type", "Accept"],
+    )
+
+    register_exception_handlers(app)
+
+    @app.get("/", response_model=RootResponse, tags=["Root"], summary="Root status")
+    def read_root() -> RootResponse:
+        """Return a simple confirmation that the backend service is running."""
+        return RootResponse(message="DocuMate AI Backend is Running")
+
+    app.include_router(api_v1_router, prefix="/api/v1")
+
+    return app
+
+
+app = create_application()
