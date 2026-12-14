@@ -102,6 +102,11 @@ export default function Footer() {
                   Reset Password
                 </Link>
               </li>
+              <li>
+                <Link to="/profile" className="hover:text-blue-600">
+                  Profile
+                </Link>
+              </li>
             </ul>
           </div>
         </div>

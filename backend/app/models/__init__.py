@@ -1,1 +1,5 @@
-"""SQLAlchemy ORM models package (reserved for future phases)."""
+"""SQLAlchemy ORM models package."""
+
+from app.models.user import User
+
+__all__ = ["User"]

@@ -1,35 +1,52 @@
 import { useState } from "react";
-import { Mail } from "lucide-react";
+import { AlertCircle, Mail } from "lucide-react";
 import { Link } from "react-router-dom";
 import AuthForm from "../components/AuthForm";
 import Button from "../components/Button";
+import { requestPasswordReset } from "../services/api";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
   const [error, setError] = useState("");
+  const [serverError, setServerError] = useState("");
   const [notice, setNotice] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
+    if (isSubmitting) return;
 
     if (!email.trim()) {
       setError("Email address is required.");
       setNotice("");
+      setServerError("");
       return;
     }
 
     if (!EMAIL_PATTERN.test(email.trim())) {
       setError("Enter a valid email address.");
       setNotice("");
+      setServerError("");
       return;
     }
 
     setError("");
-    setNotice(
-      "Email validated. Password reset delivery is UI-only in Phase 2 and will be connected in Phase 3."
-    );
+    setServerError("");
+    setNotice("");
+    setIsSubmitting(true);
+
+    try {
+      const response = await requestPasswordReset(email.trim().toLowerCase());
+      setNotice(response.message);
+    } catch (err) {
+      setServerError(
+        err.message || "Unable to process password reset request right now."
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -50,6 +67,19 @@ export default function ForgotPasswordPage() {
         </p>
       }
     >
+      {serverError && (
+        <div
+          role="alert"
+          className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-xs font-medium text-rose-800"
+        >
+          <AlertCircle
+            className="mt-0.5 h-4 w-4 shrink-0 text-rose-600"
+            aria-hidden="true"
+          />
+          <span>{serverError}</span>
+        </div>
+      )}
+
       <div>
         <label
           htmlFor="forgot-email"
@@ -79,8 +109,14 @@ export default function ForgotPasswordPage() {
       </div>
 
       <div className="pt-2">
-        <Button type="submit" variant="primary" size="md" className="w-full">
-          Send Reset Instructions
+        <Button
+          type="submit"
+          variant="primary"
+          size="md"
+          className="w-full"
+          disabled={isSubmitting}
+        >
+          {isSubmitting ? "Submitting Request..." : "Send Reset Instructions"}
         </Button>
       </div>
     </AuthForm>

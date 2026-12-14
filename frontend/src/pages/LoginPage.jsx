@@ -1,17 +1,26 @@
 import { useState } from "react";
-import { Eye, EyeOff, Lock, Mail } from "lucide-react";
-import { Link } from "react-router-dom";
+import { AlertCircle, Eye, EyeOff, Lock, Mail } from "lucide-react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import AuthForm from "../components/AuthForm";
 import Button from "../components/Button";
+import { useAuth } from "../context/AuthContext";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function LoginPage() {
+  const { login } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState({});
-  const [notice, setNotice] = useState("");
+  const [serverError, setServerError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const redirectNotice =
+    location.state?.registeredMessage || location.state?.authNotice || "";
 
   function validateForm() {
     const nextErrors = {};
@@ -23,32 +32,42 @@ export default function LoginPage() {
 
     if (!password) {
       nextErrors.password = "Password is required.";
-    } else if (password.length < 8) {
-      nextErrors.password = "Password must be at least 8 characters.";
     }
     return nextErrors;
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
+    if (isSubmitting) return;
+
     const nextErrors = validateForm();
     setErrors(nextErrors);
+    setServerError("");
 
     if (Object.keys(nextErrors).length > 0) {
-      setNotice("");
       return;
     }
 
-    setNotice(
-      "Form validated. Authentication is UI-only in Phase 2 and will connect to the backend in Phase 3."
-    );
+    setIsSubmitting(true);
+    try {
+      await login({
+        email: email.trim().toLowerCase(),
+        password,
+      });
+      const destination = location.state?.from?.pathname || "/profile";
+      navigate(destination, { replace: true });
+    } catch (err) {
+      setServerError(err.message || "Unable to sign in. Please try again.");
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
     <AuthForm
       title="Welcome Back"
       subtitle="Sign in to your DocuMate AI workspace"
-      notice={notice}
+      notice={redirectNotice}
       onSubmit={handleSubmit}
       footer={
         <p>
@@ -62,6 +81,19 @@ export default function LoginPage() {
         </p>
       }
     >
+      {serverError && (
+        <div
+          role="alert"
+          className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-xs font-medium text-rose-800"
+        >
+          <AlertCircle
+            className="mt-0.5 h-4 w-4 shrink-0 text-rose-600"
+            aria-hidden="true"
+          />
+          <span>{serverError}</span>
+        </div>
+      )}
+
       <div>
         <label
           htmlFor="login-email"
@@ -143,8 +175,14 @@ export default function LoginPage() {
       </div>
 
       <div className="pt-2">
-        <Button type="submit" variant="primary" size="md" className="w-full">
-          Sign In
+        <Button
+          type="submit"
+          variant="primary"
+          size="md"
+          className="w-full"
+          disabled={isSubmitting}
+        >
+          {isSubmitting ? "Signing In..." : "Sign In"}
         </Button>
       </div>
     </AuthForm>

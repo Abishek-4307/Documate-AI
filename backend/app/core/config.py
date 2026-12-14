@@ -28,6 +28,15 @@ class Settings(BaseSettings):
     # Security & CORS
     SECRET_KEY: str = Field(default="")
     ALLOWED_ORIGINS: str = Field(default="http://localhost:5173")
+    JWT_ALGORITHM: str = Field(default="HS256")
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = Field(default=30, ge=1, le=1440)
+    PASSWORD_RESET_TOKEN_EXPIRE_MINUTES: int = Field(default=30, ge=5, le=120)
+    AUTH_COOKIE_NAME: str = Field(default="documate_access_token")
+    AUTH_COOKIE_SECURE: bool | None = Field(default=None)
+    AUTH_COOKIE_SAMESITE: Literal["lax", "strict", "none"] = Field(default="lax")
+    AUTH_MAX_LOGIN_ATTEMPTS: int = Field(default=5, ge=1, le=50)
+    AUTH_LOCKOUT_WINDOW_SECONDS: int = Field(default=300, ge=30, le=3600)
+    EMAIL_DELIVERY_ENABLED: bool = Field(default=False)
 
     # Database (Local PostgreSQL or Supabase PostgreSQL)
     DATABASE_URL: str = Field(default="")
@@ -49,6 +58,13 @@ class Settings(BaseSettings):
     def is_production(self) -> bool:
         """Return True when running in production mode."""
         return self.ENVIRONMENT == "production"
+
+    @property
+    def cookie_secure(self) -> bool:
+        """Use Secure cookies in production unless explicitly overridden."""
+        if self.AUTH_COOKIE_SECURE is not None:
+            return self.AUTH_COOKIE_SECURE
+        return self.is_production
 
     @property
     def cors_origins(self) -> list[str]:

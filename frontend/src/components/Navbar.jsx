@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { FileText, Menu, X } from "lucide-react";
-import { Link, NavLink } from "react-router-dom";
+import { FileText, LogOut, Menu, User, X } from "lucide-react";
+import { Link, NavLink, useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 import Button from "./Button";
 import MobileMenu from "./MobileMenu";
 
@@ -13,6 +14,14 @@ const NAV_LINKS = [
 
 export default function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { user, isAuthenticated, logout } = useAuth();
+  const navigate = useNavigate();
+
+  async function handleLogout() {
+    await logout();
+    setMobileMenuOpen(false);
+    navigate("/login", { replace: true });
+  }
 
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200/90 bg-white/95 backdrop-blur-sm">
@@ -63,15 +72,40 @@ export default function Navbar() {
         </nav>
 
         <div className="hidden items-center gap-3 md:flex">
-          <Link
-            to="/login"
-            className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900"
-          >
-            Login
-          </Link>
-          <Button to="/register" variant="primary" size="sm">
-            Get Started
-          </Button>
+          {isAuthenticated ? (
+            <>
+              <Link
+                to="/profile"
+                className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100 hover:text-blue-600"
+              >
+                <User className="h-4 w-4 text-blue-600" aria-hidden="true" />
+                <span className="max-w-[140px] truncate">
+                  {user?.full_name || "Profile"}
+                </span>
+              </Link>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleLogout}
+              >
+                <LogOut className="h-4 w-4" aria-hidden="true" />
+                <span>Logout</span>
+              </Button>
+            </>
+          ) : (
+            <>
+              <Link
+                to="/login"
+                className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900"
+              >
+                Login
+              </Link>
+              <Button to="/register" variant="primary" size="sm">
+                Get Started
+              </Button>
+            </>
+          )}
         </div>
 
         <button

@@ -1,8 +1,15 @@
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 import Button from "./Button";
 
 export default function MobileMenu({ isOpen, onClose, navLinks }) {
+  const { isAuthenticated, logout } = useAuth();
+
+  async function handleLogout() {
+    await logout();
+    onClose();
+  }
   useEffect(() => {
     if (!isOpen) return;
     function handleKeyDown(event) {
@@ -39,24 +46,49 @@ export default function MobileMenu({ isOpen, onClose, navLinks }) {
         ))}
 
         <div className="mt-3 flex flex-col gap-2 border-t border-slate-100 pt-3">
-          <Button
-            to="/login"
-            variant="outline"
-            size="sm"
-            className="w-full"
-            onClick={onClose}
-          >
-            Login
-          </Button>
-          <Button
-            to="/register"
-            variant="primary"
-            size="sm"
-            className="w-full"
-            onClick={onClose}
-          >
-            Get Started
-          </Button>
+          {isAuthenticated ? (
+            <>
+              <Button
+                to="/profile"
+                variant="outline"
+                size="sm"
+                className="w-full"
+                onClick={onClose}
+              >
+                Profile
+              </Button>
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                className="w-full"
+                onClick={handleLogout}
+              >
+                Logout
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button
+                to="/login"
+                variant="outline"
+                size="sm"
+                className="w-full"
+                onClick={onClose}
+              >
+                Login
+              </Button>
+              <Button
+                to="/register"
+                variant="primary"
+                size="sm"
+                className="w-full"
+                onClick={onClose}
+              >
+                Get Started
+              </Button>
+            </>
+          )}
         </div>
       </nav>
     </div>
