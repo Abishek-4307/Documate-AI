@@ -20,3 +20,4 @@ class UserProfileUpdate(BaseModel):
         if len(cleaned) < 2:
             raise ValueError("Full name must be at least 2 characters.")
         return cleaned
+

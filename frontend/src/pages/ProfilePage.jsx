@@ -54,10 +54,10 @@ export default function ProfilePage() {
 
   const createdDate = user?.created_at
     ? new Date(user.created_at).toLocaleDateString(undefined, {
-        year: "numeric",
-        month: "short",
-        day: "numeric",
-      })
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+    })
     : "—";
 
   return (
@@ -208,3 +208,4 @@ export default function ProfilePage() {
     </div>
   );
 }
+

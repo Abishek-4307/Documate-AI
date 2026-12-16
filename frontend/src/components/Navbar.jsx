@@ -58,10 +58,9 @@ export default function Navbar() {
                 to={item.to}
                 end={item.to === "/"}
                 className={({ isActive }) =>
-                  `text-sm font-medium transition-colors ${
-                    isActive
-                      ? "text-blue-600"
-                      : "text-slate-600 hover:text-blue-600"
+                  `text-sm font-medium transition-colors ${isActive
+                    ? "text-blue-600"
+                    : "text-slate-600 hover:text-blue-600"
                   }`
                 }
               >

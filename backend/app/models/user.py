@@ -68,3 +68,4 @@ class User(Base):
         onupdate=utc_now,
         nullable=False,
     )
+
