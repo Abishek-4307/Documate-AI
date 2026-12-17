@@ -45,7 +45,7 @@ export const TOOL_CATEGORIES = [
         description:
           "Select and delete unwanted pages from any PDF in seconds.",
         icon: "FileMinus",
-        route: null,
+        route: "/tools/remove-pages",
         popular: false,
         accent: "violet",
       },
@@ -55,7 +55,7 @@ export const TOOL_CATEGORIES = [
         description:
           "Pull specific pages out of a PDF into a clean standalone file.",
         icon: "FileOutput",
-        route: null,
+        route: "/tools/extract-pages",
         popular: false,
         accent: "blue",
       },
@@ -65,7 +65,7 @@ export const TOOL_CATEGORIES = [
         description:
           "Fix sideways or upside-down PDF pages permanently in bulk.",
         icon: "RotateCw",
-        route: null,
+        route: "/tools/rotate-pdf",
         popular: true,
         accent: "violet",
       },
@@ -75,7 +75,7 @@ export const TOOL_CATEGORIES = [
         description:
           "Insert clean, customizable page numbering across your document.",
         icon: "Hash",
-        route: null,
+        route: "/tools/add-page-numbers",
         popular: false,
         accent: "blue",
       },
@@ -219,7 +219,7 @@ export const TOOL_CATEGORIES = [
         description:
           "Configure typography, margins, and positions for PDF page numbers.",
         icon: "ListOrdered",
-        route: null,
+        route: "/tools/add-page-numbers",
         popular: false,
         accent: "blue",
       },

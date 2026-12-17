@@ -3,14 +3,21 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import { AuthProvider } from "./context/AuthContext";
 import MainLayout from "./layouts/MainLayout";
 import AllToolsPage from "./pages/AllToolsPage";
+import ExtractPdfPage from "./pages/ExtractPdfPage";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 import HomePage from "./pages/HomePage";
 import LoginPage from "./pages/LoginPage";
+import MergePdfPage from "./pages/MergePdfPage";
 import MyDocumentsPage from "./pages/MyDocumentsPage";
 import NotFoundPage from "./pages/NotFoundPage";
+import OrganizePdfPage from "./pages/OrganizePdfPage";
+import PageNumbersPage from "./pages/PageNumbersPage";
 import PdfToolPage from "./pages/PdfToolPage";
 import ProfilePage from "./pages/ProfilePage";
 import RegisterPage from "./pages/RegisterPage";
+import RemovePagesPage from "./pages/RemovePagesPage";
+import RotatePdfPage from "./pages/RotatePdfPage";
+import SplitPdfPage from "./pages/SplitPdfPage";
 import UploadPdfPage from "./pages/UploadPdfPage";
 
 export default function App() {
@@ -23,11 +30,59 @@ export default function App() {
             <Route path="/tools" element={<AllToolsPage />} />
             <Route
               path="/tools/merge-pdf"
-              element={<PdfToolPage toolId="merge-pdf" />}
+              element={
+                <ProtectedRoute>
+                  <MergePdfPage />
+                </ProtectedRoute>
+              }
             />
             <Route
               path="/tools/split-pdf"
-              element={<PdfToolPage toolId="split-pdf" />}
+              element={
+                <ProtectedRoute>
+                  <SplitPdfPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/tools/organize-pdf"
+              element={
+                <ProtectedRoute>
+                  <OrganizePdfPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/tools/rotate-pdf"
+              element={
+                <ProtectedRoute>
+                  <RotatePdfPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/tools/extract-pages"
+              element={
+                <ProtectedRoute>
+                  <ExtractPdfPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/tools/remove-pages"
+              element={
+                <ProtectedRoute>
+                  <RemovePagesPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/tools/add-page-numbers"
+              element={
+                <ProtectedRoute>
+                  <PageNumbersPage />
+                </ProtectedRoute>
+              }
             />
             <Route
               path="/tools/compress-pdf"
@@ -44,10 +99,6 @@ export default function App() {
             <Route
               path="/tools/pdf-to-jpg"
               element={<PdfToolPage toolId="pdf-to-jpg" />}
-            />
-            <Route
-              path="/tools/organize-pdf"
-              element={<PdfToolPage toolId="organize-pdf" />}
             />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />

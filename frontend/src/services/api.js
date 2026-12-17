@@ -191,4 +191,53 @@ export async function deleteDocument(documentId) {
   return response.data;
 }
 
+export async function mergePdfs(payload) {
+  const response = await apiClient.post("/organization/merge", payload, {
+    timeout: 60000,
+  });
+  return response.data;
+}
+
+export async function splitPdf(payload) {
+  const response = await apiClient.post("/organization/split", payload, {
+    timeout: 60000,
+  });
+  return response.data;
+}
+
+export async function organizePdf(payload) {
+  const response = await apiClient.post("/organization/organize", payload, {
+    timeout: 60000,
+  });
+  return response.data;
+}
+
+export async function rotatePdf(payload) {
+  const response = await apiClient.post("/organization/rotate", payload, {
+    timeout: 60000,
+  });
+  return response.data;
+}
+
+export async function extractPdfPages(payload) {
+  const response = await apiClient.post("/organization/extract", payload, {
+    timeout: 60000,
+  });
+  return response.data;
+}
+
+export async function removePdfPages(payload) {
+  const response = await apiClient.post("/organization/remove-pages", payload, {
+    timeout: 60000,
+  });
+  return response.data;
+}
+
+export async function addPdfPageNumbers(payload) {
+  const response = await apiClient.post("/organization/page-numbers", payload, {
+    timeout: 60000,
+  });
+  return response.data;
+}
+
 export default apiClient;
