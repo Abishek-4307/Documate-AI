@@ -23,6 +23,8 @@ build/
 
 # Local uploads, temp files, and logs
 uploads/
+storage/
+backend/storage/
 temp/
 logs/
 *.log

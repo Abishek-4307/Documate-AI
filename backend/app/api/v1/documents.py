@@ -1,0 +1,124 @@
+"""Authenticated PDF upload, listing, details, download, and deletion endpoints."""
+
+import uuid
+
+from fastapi import APIRouter, Depends, File, Query, UploadFile, status
+from fastapi.responses import FileResponse
+from sqlalchemy.orm import Session
+
+from app.api.dependencies import get_current_user
+from app.core.database import get_db
+from app.models.user import User
+from app.schemas.auth import MessageResponse
+from app.schemas.document import (
+    DocumentListResponse,
+    DocumentResponse,
+    MultiUploadResponse,
+)
+from app.services.document_service import DocumentService
+
+router = APIRouter(prefix="/documents", tags=["Documents"])
+
+
+@router.post(
+    "/upload",
+    response_model=DocumentResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Upload a single PDF document",
+)
+async def upload_single_document(
+    file: UploadFile = File(...),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> DocumentResponse:
+    """Validate, store securely, extract PDF page count, and persist metadata."""
+    try:
+        document = await DocumentService(db).upload_single(file, current_user)
+        return DocumentResponse.model_validate(document)
+    finally:
+        await file.close()
+
+
+@router.post(
+    "/upload/multiple",
+    response_model=MultiUploadResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Upload multiple PDF documents",
+)
+async def upload_multiple_documents(
+    files: list[UploadFile] = File(...),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> MultiUploadResponse:
+    """Validate and store multiple PDFs independently, returning per-file results."""
+    return await DocumentService(db).upload_multiple(files, current_user)
+
+
+@router.get(
+    "/",
+    response_model=DocumentListResponse,
+    summary="List current user's uploaded PDF documents",
+)
+def list_user_documents(
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=10, ge=1, le=100),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> DocumentListResponse:
+    """Return paginated document metadata belonging exclusively to the authenticated user."""
+    return DocumentService(db).list_documents(
+        current_user=current_user,
+        page=page,
+        page_size=page_size,
+    )
+
+
+@router.get(
+    "/{document_id}",
+    response_model=DocumentResponse,
+    summary="Get document details",
+)
+def get_document_details(
+    document_id: uuid.UUID,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> DocumentResponse:
+    """Return metadata for a single document owned by the current user."""
+    document = DocumentService(db).get_document(document_id, current_user)
+    return DocumentResponse.model_validate(document)
+
+
+@router.get(
+    "/{document_id}/download",
+    summary="Download an uploaded PDF document",
+)
+def download_document(
+    document_id: uuid.UUID,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> FileResponse:
+    """Stream the requested PDF file if owned by the authenticated user."""
+    file_path, original_filename, mime_type = DocumentService(db).get_download_target(
+        document_id, current_user
+    )
+    return FileResponse(
+        path=file_path,
+        media_type=mime_type,
+        filename=original_filename,
+        content_disposition_type="attachment",
+    )
+
+
+@router.delete(
+    "/{document_id}",
+    response_model=MessageResponse,
+    summary="Delete an uploaded PDF document",
+)
+def delete_document(
+    document_id: uuid.UUID,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> MessageResponse:
+    """Delete a user-owned document record and its physical stored file."""
+    DocumentService(db).delete_document(document_id, current_user)
+    return MessageResponse(message="Document deleted successfully.")

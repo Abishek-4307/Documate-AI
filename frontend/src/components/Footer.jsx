@@ -42,6 +42,16 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
+                <Link to="/upload" className="hover:text-blue-600">
+                  Upload PDF
+                </Link>
+              </li>
+              <li>
+                <Link to="/documents" className="hover:text-blue-600">
+                  My Documents
+                </Link>
+              </li>
+              <li>
                 <Link to="/#ai-features" className="hover:text-blue-600">
                   AI Features
                 </Link>

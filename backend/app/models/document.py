@@ -1,0 +1,75 @@
+"""SQLAlchemy ORM model for uploaded PDF documents."""
+
+from datetime import datetime, timezone
+import uuid
+
+from sqlalchemy import DateTime, ForeignKey, Index, Integer, String, Uuid
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.core.database import Base
+
+
+def utc_now() -> datetime:
+    """Return timezone-aware current UTC datetime."""
+    return datetime.now(timezone.utc)
+
+
+class Document(Base):
+    """Metadata for a user-uploaded PDF document stored in local storage."""
+
+    __tablename__ = "documents"
+    __table_args__ = (
+        Index("ix_documents_user_id_created_at", "user_id", "created_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        index=True,
+        nullable=False,
+    )
+    original_filename: Mapped[str] = mapped_column(
+        String(255),
+        nullable=False,
+    )
+    stored_filename: Mapped[str] = mapped_column(
+        String(255),
+        unique=True,
+        nullable=False,
+    )
+    storage_path: Mapped[str] = mapped_column(
+        String(512),
+        nullable=False,
+    )
+    file_size: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+    )
+    mime_type: Mapped[str] = mapped_column(
+        String(100),
+        default="application/pdf",
+        nullable=False,
+    )
+    page_count: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=utc_now,
+        index=True,
+        nullable=False,
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=utc_now,
+        onupdate=utc_now,
+        nullable=False,
+    )
+
+    owner = relationship("User", back_populates="documents")

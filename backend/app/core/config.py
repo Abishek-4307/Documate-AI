@@ -1,6 +1,7 @@
 """Application settings loaded from environment variables."""
 
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal
 
 from pydantic import Field, field_validator
@@ -46,6 +47,11 @@ class Settings(BaseSettings):
     DB_POOL_RECYCLE: int = Field(default=1800, ge=60)
     DB_ECHO: bool = Field(default=False)
 
+    # Document Upload & Local Storage
+    MAX_UPLOAD_SIZE_MB: int = Field(default=25, ge=1, le=200)
+    MAX_PDF_PAGES: int = Field(default=500, ge=1, le=10000)
+    DOCUMENT_STORAGE_PATH: str = Field(default="storage/documents")
+
     @field_validator("ENVIRONMENT", mode="before")
     @classmethod
     def normalize_environment(cls, value: str) -> str:
@@ -84,6 +90,20 @@ class Settings(BaseSettings):
         if url.startswith("postgres://"):
             return "postgresql://" + url[len("postgres://") :]
         return url
+
+    @property
+    def max_upload_size_bytes(self) -> int:
+        """Return maximum allowed PDF file size in bytes."""
+        return self.MAX_UPLOAD_SIZE_MB * 1024 * 1024
+
+    @property
+    def storage_root(self) -> Path:
+        """Resolve document storage root outside the public frontend directory."""
+        backend_dir = Path(__file__).resolve().parents[2]
+        configured = Path(self.DOCUMENT_STORAGE_PATH)
+        if configured.is_absolute():
+            return configured
+        return (backend_dir / configured).resolve()
 
 
 @lru_cache

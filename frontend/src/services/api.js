@@ -117,4 +117,78 @@ export async function confirmPasswordReset(payload) {
   return response.data;
 }
 
+export async function uploadSinglePdf(file, onUploadProgress) {
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const response = await apiClient.post("/documents/upload", formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+    timeout: 60000,
+    onUploadProgress: (progressEvent) => {
+      if (onUploadProgress && progressEvent.total) {
+        const percent = Math.round(
+          (progressEvent.loaded * 100) / progressEvent.total
+        );
+        onUploadProgress(percent);
+      }
+    },
+  });
+  return response.data;
+}
+
+export async function uploadMultiplePdfs(files, onUploadProgress) {
+  const formData = new FormData();
+  files.forEach((file) => {
+    formData.append("files", file);
+  });
+
+  const response = await apiClient.post("/documents/upload/multiple", formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+    timeout: 120000,
+    onUploadProgress: (progressEvent) => {
+      if (onUploadProgress && progressEvent.total) {
+        const percent = Math.round(
+          (progressEvent.loaded * 100) / progressEvent.total
+        );
+        onUploadProgress(percent);
+      }
+    },
+  });
+  return response.data;
+}
+
+export async function listDocuments({ page = 1, pageSize = 10 } = {}) {
+  const response = await apiClient.get("/documents/", {
+    params: { page, page_size: pageSize },
+  });
+  return response.data;
+}
+
+export async function getDocumentDetails(documentId) {
+  const response = await apiClient.get(`/documents/${documentId}`);
+  return response.data;
+}
+
+export async function downloadDocument(documentId, filename) {
+  const response = await apiClient.get(`/documents/${documentId}/download`, {
+    responseType: "blob",
+    timeout: 60000,
+  });
+
+  const blob = new Blob([response.data], { type: "application/pdf" });
+  const blobUrl = window.URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = blobUrl;
+  link.setAttribute("download", filename || "document.pdf");
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.URL.revokeObjectURL(blobUrl);
+}
+
+export async function deleteDocument(documentId) {
+  const response = await apiClient.delete(`/documents/${documentId}`);
+  return response.data;
+}
+
 export default apiClient;

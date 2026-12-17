@@ -8,6 +8,8 @@ import MobileMenu from "./MobileMenu";
 const NAV_LINKS = [
   { label: "Home", to: "/" },
   { label: "All Tools", to: "/tools" },
+  { label: "Upload PDF", to: "/upload" },
+  { label: "My Documents", to: "/documents" },
   { label: "AI Features", to: "/#ai-features" },
   { label: "Pricing", to: "/#pricing" },
 ];
