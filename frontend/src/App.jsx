@@ -3,6 +3,7 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import { AuthProvider } from "./context/AuthContext";
 import MainLayout from "./layouts/MainLayout";
 import AllToolsPage from "./pages/AllToolsPage";
+import CompressPdfPage from "./pages/CompressPdfPage";
 import ExtractPdfPage from "./pages/ExtractPdfPage";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 import HomePage from "./pages/HomePage";
@@ -86,7 +87,11 @@ export default function App() {
             />
             <Route
               path="/tools/compress-pdf"
-              element={<PdfToolPage toolId="compress-pdf" />}
+              element={
+                <ProtectedRoute>
+                  <CompressPdfPage />
+                </ProtectedRoute>
+              }
             />
             <Route
               path="/tools/pdf-to-word"

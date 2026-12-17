@@ -240,4 +240,11 @@ export async function addPdfPageNumbers(payload) {
   return response.data;
 }
 
+export async function compressPdf(payload) {
+  const response = await apiClient.post("/compression/compress", payload, {
+    timeout: 60000,
+  });
+  return response.data;
+}
+
 export default apiClient;

@@ -5,6 +5,7 @@ python-multipart>=0.0.18,<1.0.0
 
 # PDF Processing
 pypdf>=5.1.0,<6.0.0
+pillow>=10.4.0,<12.0.0
 
 # Validation & Settings
 pydantic>=2.10.0,<3.0.0
