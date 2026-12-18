@@ -16,12 +16,18 @@ import MyDocumentsPage from "./pages/MyDocumentsPage";
 import NotFoundPage from "./pages/NotFoundPage";
 import OrganizePdfPage from "./pages/OrganizePdfPage";
 import PageNumbersPage from "./pages/PageNumbersPage";
+import PdfMetadataPage from "./pages/PdfMetadataPage";
 import ProfilePage from "./pages/ProfilePage";
+import ProtectPdfPage from "./pages/ProtectPdfPage";
+import RedactPdfPage from "./pages/RedactPdfPage";
 import RegisterPage from "./pages/RegisterPage";
 import RemovePagesPage from "./pages/RemovePagesPage";
 import RotatePdfPage from "./pages/RotatePdfPage";
+import SignPdfPage from "./pages/SignPdfPage";
 import SplitPdfPage from "./pages/SplitPdfPage";
+import UnlockPdfPage from "./pages/UnlockPdfPage";
 import UploadPdfPage from "./pages/UploadPdfPage";
+import VerifySignaturesPage from "./pages/VerifySignaturesPage";
 import WatermarkPdfPage from "./pages/WatermarkPdfPage";
 
 export default function App() {
@@ -109,6 +115,54 @@ export default function App() {
               element={
                 <ProtectedRoute>
                   <EditPdfPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/tools/protect-pdf"
+              element={
+                <ProtectedRoute>
+                  <ProtectPdfPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/tools/unlock-pdf"
+              element={
+                <ProtectedRoute>
+                  <UnlockPdfPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/tools/pdf-metadata"
+              element={
+                <ProtectedRoute>
+                  <PdfMetadataPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/tools/redact-pdf"
+              element={
+                <ProtectedRoute>
+                  <RedactPdfPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/tools/sign-pdf"
+              element={
+                <ProtectedRoute>
+                  <SignPdfPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/tools/verify-signatures"
+              element={
+                <ProtectedRoute>
+                  <VerifySignaturesPage />
                 </ProtectedRoute>
               }
             />

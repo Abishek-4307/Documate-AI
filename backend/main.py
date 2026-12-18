@@ -29,6 +29,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     )
     if not settings.SECRET_KEY and settings.is_production:
         logger.warning("SECRET_KEY is empty in production environment.")
+    if settings.DEBUG and settings.is_production:
+        logger.warning("DEBUG mode is enabled in production environment.")
 
     yield
 

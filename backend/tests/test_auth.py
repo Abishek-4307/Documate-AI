@@ -320,3 +320,4 @@ def test_forgot_and_reset_password_foundation(
         json={"email": "alex@example.com", "password": "NewStrongPass!456"},
     )
     assert login_resp.status_code == 200
+

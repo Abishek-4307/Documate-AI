@@ -74,14 +74,17 @@ class Settings(BaseSettings):
 
     @property
     def cors_origins(self) -> list[str]:
-        """Parse comma-separated CORS origins into a clean list."""
+        """Parse comma-separated CORS origins, disallowing wildcards with credentials."""
         if not self.ALLOWED_ORIGINS:
             return []
-        return [
+        origins = [
             origin.strip().rstrip("/")
             for origin in self.ALLOWED_ORIGINS.split(",")
             if origin.strip()
         ]
+        if self.is_production:
+            return [origin for origin in origins if origin != "*"]
+        return origins
 
     @property
     def normalized_database_url(self) -> str:

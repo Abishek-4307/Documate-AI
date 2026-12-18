@@ -41,7 +41,13 @@ def sanitize_output_filename(raw_name: str | None, default_name: str) -> str:
     if not raw_name or not raw_name.strip():
         return default_name
 
-    if "\x00" in raw_name or ".." in raw_name or "/" in raw_name or "\\" in raw_name:
+    if (
+        "\x00" in raw_name
+        or ".." in raw_name
+        or "/" in raw_name
+        or "\\" in raw_name
+        or ":" in raw_name
+    ):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Unsafe output filename rejected.",
@@ -49,7 +55,7 @@ def sanitize_output_filename(raw_name: str | None, default_name: str) -> str:
 
     base_name = PurePosixPath(PureWindowsPath(raw_name).name).name
     cleaned = CONTROL_CHARS_RE.sub("", base_name).strip()
-    if not cleaned or cleaned in {".", ".."}:
+    if not cleaned or cleaned in {".", "..", ".pdf"}:
         return default_name
 
     if not cleaned.lower().endswith(".pdf"):

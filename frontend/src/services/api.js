@@ -324,4 +324,68 @@ export async function applyPdfEdits(payload) {
   return response.data;
 }
 
+export async function protectPdf(payload) {
+  const response = await apiClient.post("/security/protect", payload, {
+    timeout: 60000,
+  });
+  return response.data;
+}
+
+export async function unlockPdf(formData) {
+  const response = await apiClient.post("/security/unlock", formData, {
+    headers: { "Content-Type": undefined },
+    timeout: 60000,
+  });
+  return response.data;
+}
+
+export async function getPdfSecurityMetadata(documentId) {
+  const response = await apiClient.get(
+    `/security/documents/${documentId}/metadata`,
+    { timeout: 30000 }
+  );
+  return response.data;
+}
+
+export async function updatePdfSecurityMetadata(documentId, payload) {
+  const response = await apiClient.post(
+    `/security/documents/${documentId}/metadata`,
+    payload,
+    { timeout: 60000 }
+  );
+  return response.data;
+}
+
+export async function redactPdf(payload) {
+  const response = await apiClient.post("/security/redact", payload, {
+    timeout: 60000,
+  });
+  return response.data;
+}
+
+export async function signPdf(formData) {
+  const response = await apiClient.post("/security/sign", formData, {
+    headers: { "Content-Type": undefined },
+    timeout: 60000,
+  });
+  return response.data;
+}
+
+export async function getPdfSignatures(documentId) {
+  const response = await apiClient.get(
+    `/security/documents/${documentId}/signatures`,
+    { timeout: 30000 }
+  );
+  return response.data;
+}
+
+export async function verifyPdfSignatures(documentId) {
+  const response = await apiClient.post(
+    "/security/verify",
+    { document_id: documentId },
+    { timeout: 30000 }
+  );
+  return response.data;
+}
+
 export default apiClient;

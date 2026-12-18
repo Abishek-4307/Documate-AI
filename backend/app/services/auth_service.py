@@ -180,3 +180,4 @@ class AuthService:
     ) -> User:
         """Update permitted profile fields for the authenticated user."""
         return self.repo.update_full_name(current_user, payload.full_name)
+

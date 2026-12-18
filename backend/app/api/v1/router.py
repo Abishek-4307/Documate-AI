@@ -9,6 +9,7 @@ from app.api.v1.documents import router as documents_router
 from app.api.v1.editing import router as editing_router
 from app.api.v1.health import router as health_router
 from app.api.v1.organization import router as organization_router
+from app.api.v1.security import router as security_router
 from app.api.v1.users import router as users_router
 
 api_v1_router = APIRouter()
@@ -20,3 +21,4 @@ api_v1_router.include_router(organization_router)
 api_v1_router.include_router(compression_router)
 api_v1_router.include_router(conversion_router)
 api_v1_router.include_router(editing_router)
+api_v1_router.include_router(security_router)
