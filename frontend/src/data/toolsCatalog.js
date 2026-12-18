@@ -219,7 +219,7 @@ export const TOOL_CATEGORIES = [
         description:
           "Add text, highlights, shapes, and annotations directly onto PDF pages.",
         icon: "FilePenLine",
-        route: null,
+        route: "/tools/edit-pdf",
         popular: false,
         accent: "blue",
       },
@@ -229,7 +229,7 @@ export const TOOL_CATEGORIES = [
         description:
           "Stamp custom text or image watermarks to brand or mark drafts.",
         icon: "Stamp",
-        route: null,
+        route: "/tools/add-watermark",
         popular: false,
         accent: "violet",
       },

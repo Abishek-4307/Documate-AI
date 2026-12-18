@@ -286,4 +286,42 @@ export async function convertUploadedToPdf(
   return response.data;
 }
 
+export async function addPdfWatermark(formData) {
+  const response = await apiClient.post("/editing/watermark", formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+    timeout: 60000,
+  });
+  return response.data;
+}
+
+export async function getEditingDocumentMetadata(documentId) {
+  const response = await apiClient.get(
+    `/editing/documents/${documentId}/metadata`,
+    { timeout: 30000 }
+  );
+  return response.data;
+}
+
+export async function getEditingPagePreview(
+  documentId,
+  { pageNumber = 1, dpi = 150 } = {}
+) {
+  const response = await apiClient.get(
+    `/editing/documents/${documentId}/pages/${pageNumber}/preview`,
+    {
+      params: { dpi },
+      responseType: "blob",
+      timeout: 30000,
+    }
+  );
+  return response.data;
+}
+
+export async function applyPdfEdits(payload) {
+  const response = await apiClient.post("/editing/apply", payload, {
+    timeout: 60000,
+  });
+  return response.data;
+}
+
 export default apiClient;

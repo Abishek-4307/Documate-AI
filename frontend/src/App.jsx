@@ -6,6 +6,7 @@ import AllToolsPage from "./pages/AllToolsPage";
 import CompressPdfPage from "./pages/CompressPdfPage";
 import ConvertPdfPage from "./pages/ConvertPdfPage";
 import ConvertToPdfPage from "./pages/ConvertToPdfPage";
+import EditPdfPage from "./pages/EditPdfPage";
 import ExtractPdfPage from "./pages/ExtractPdfPage";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 import HomePage from "./pages/HomePage";
@@ -21,6 +22,7 @@ import RemovePagesPage from "./pages/RemovePagesPage";
 import RotatePdfPage from "./pages/RotatePdfPage";
 import SplitPdfPage from "./pages/SplitPdfPage";
 import UploadPdfPage from "./pages/UploadPdfPage";
+import WatermarkPdfPage from "./pages/WatermarkPdfPage";
 
 export default function App() {
   return (
@@ -91,6 +93,22 @@ export default function App() {
               element={
                 <ProtectedRoute>
                   <CompressPdfPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/tools/add-watermark"
+              element={
+                <ProtectedRoute>
+                  <WatermarkPdfPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/tools/edit-pdf"
+              element={
+                <ProtectedRoute>
+                  <EditPdfPage />
                 </ProtectedRoute>
               }
             />
