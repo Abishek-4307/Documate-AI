@@ -4,6 +4,8 @@ import { AuthProvider } from "./context/AuthContext";
 import MainLayout from "./layouts/MainLayout";
 import AllToolsPage from "./pages/AllToolsPage";
 import CompressPdfPage from "./pages/CompressPdfPage";
+import ConvertPdfPage from "./pages/ConvertPdfPage";
+import ConvertToPdfPage from "./pages/ConvertToPdfPage";
 import ExtractPdfPage from "./pages/ExtractPdfPage";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 import HomePage from "./pages/HomePage";
@@ -13,7 +15,6 @@ import MyDocumentsPage from "./pages/MyDocumentsPage";
 import NotFoundPage from "./pages/NotFoundPage";
 import OrganizePdfPage from "./pages/OrganizePdfPage";
 import PageNumbersPage from "./pages/PageNumbersPage";
-import PdfToolPage from "./pages/PdfToolPage";
 import ProfilePage from "./pages/ProfilePage";
 import RegisterPage from "./pages/RegisterPage";
 import RemovePagesPage from "./pages/RemovePagesPage";
@@ -94,16 +95,109 @@ export default function App() {
               }
             />
             <Route
-              path="/tools/pdf-to-word"
-              element={<PdfToolPage toolId="pdf-to-word" />}
+              path="/convert/from-pdf"
+              element={
+                <ProtectedRoute>
+                  <ConvertPdfPage key="from-pdf" initialType="pdf_to_word" />
+                </ProtectedRoute>
+              }
             />
             <Route
-              path="/tools/word-to-pdf"
-              element={<PdfToolPage toolId="word-to-pdf" />}
+              path="/convert/to-pdf"
+              element={
+                <ProtectedRoute>
+                  <ConvertToPdfPage key="to-pdf" initialType="jpg_to_pdf" />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/tools/pdf-to-word"
+              element={
+                <ProtectedRoute>
+                  <ConvertPdfPage key="pdf-to-word" initialType="pdf_to_word" />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/tools/pdf-to-excel"
+              element={
+                <ProtectedRoute>
+                  <ConvertPdfPage key="pdf-to-excel" initialType="pdf_to_excel" />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/tools/pdf-to-powerpoint"
+              element={
+                <ProtectedRoute>
+                  <ConvertPdfPage
+                    key="pdf-to-powerpoint"
+                    initialType="pdf_to_powerpoint"
+                  />
+                </ProtectedRoute>
+              }
             />
             <Route
               path="/tools/pdf-to-jpg"
-              element={<PdfToolPage toolId="pdf-to-jpg" />}
+              element={
+                <ProtectedRoute>
+                  <ConvertPdfPage key="pdf-to-jpg" initialType="pdf_to_jpg" />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/tools/pdf-to-png"
+              element={
+                <ProtectedRoute>
+                  <ConvertPdfPage key="pdf-to-png" initialType="pdf_to_png" />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/tools/word-to-pdf"
+              element={
+                <ProtectedRoute>
+                  <ConvertToPdfPage key="word-to-pdf" initialType="word_to_pdf" />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/tools/excel-to-pdf"
+              element={
+                <ProtectedRoute>
+                  <ConvertToPdfPage
+                    key="excel-to-pdf"
+                    initialType="excel_to_pdf"
+                  />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/tools/powerpoint-to-pdf"
+              element={
+                <ProtectedRoute>
+                  <ConvertToPdfPage
+                    key="powerpoint-to-pdf"
+                    initialType="powerpoint_to_pdf"
+                  />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/tools/jpg-to-pdf"
+              element={
+                <ProtectedRoute>
+                  <ConvertToPdfPage key="jpg-to-pdf" initialType="jpg_to_pdf" />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/tools/png-to-pdf"
+              element={
+                <ProtectedRoute>
+                  <ConvertToPdfPage key="png-to-pdf" initialType="png_to_pdf" />
+                </ProtectedRoute>
+              }
             />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />

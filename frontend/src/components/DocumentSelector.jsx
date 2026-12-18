@@ -46,7 +46,13 @@ export default function DocumentSelector({
     setLoadError("");
     try {
       const data = await listDocuments({ page: 1, pageSize: 100 });
-      setDocuments(data.items || []);
+      const pdfDocs = (data.items || []).filter(
+        (doc) =>
+          (!doc.mime_type || doc.mime_type === "application/pdf") &&
+          (!doc.original_filename ||
+            doc.original_filename.toLowerCase().endsWith(".pdf"))
+      );
+      setDocuments(pdfDocs);
     } catch (err) {
       setLoadError(err.message || "Unable to load your uploaded PDFs.");
     } finally {

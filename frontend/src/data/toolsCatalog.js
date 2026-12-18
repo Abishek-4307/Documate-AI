@@ -131,7 +131,7 @@ export const TOOL_CATEGORIES = [
         description:
           "Extract structured tables from PDFs straight into Excel spreadsheets.",
         icon: "Table",
-        route: null,
+        route: "/tools/pdf-to-excel",
         popular: false,
         accent: "blue",
       },
@@ -141,7 +141,7 @@ export const TOOL_CATEGORIES = [
         description:
           "Convert spreadsheets and charts into print-ready PDF reports.",
         icon: "FileSpreadsheet",
-        route: null,
+        route: "/tools/excel-to-pdf",
         popular: false,
         accent: "violet",
       },
@@ -151,7 +151,7 @@ export const TOOL_CATEGORIES = [
         description:
           "Transform PDF pages into editable presentation slides effortlessly.",
         icon: "Presentation",
-        route: null,
+        route: "/tools/pdf-to-powerpoint",
         popular: false,
         accent: "blue",
       },
@@ -161,7 +161,7 @@ export const TOOL_CATEGORIES = [
         description:
           "Save slide decks as crisp, fixed-layout PDF handouts.",
         icon: "MonitorPlay",
-        route: null,
+        route: "/tools/powerpoint-to-pdf",
         popular: false,
         accent: "violet",
       },
@@ -181,7 +181,27 @@ export const TOOL_CATEGORIES = [
         description:
           "Package photos and scanned JPG images into a single PDF file.",
         icon: "Images",
-        route: null,
+        route: "/tools/jpg-to-pdf",
+        popular: false,
+        accent: "blue",
+      },
+      {
+        id: "pdf-to-png",
+        name: "PDF to PNG",
+        description:
+          "Render PDF pages as lossless PNG images or a downloadable ZIP archive.",
+        icon: "Image",
+        route: "/tools/pdf-to-png",
+        popular: false,
+        accent: "violet",
+      },
+      {
+        id: "png-to-pdf",
+        name: "PNG to PDF",
+        description:
+          "Combine PNG screenshots and graphics into a single PDF document.",
+        icon: "Images",
+        route: "/tools/png-to-pdf",
         popular: false,
         accent: "blue",
       },

@@ -175,7 +175,9 @@ export async function downloadDocument(documentId, filename) {
     timeout: 60000,
   });
 
-  const blob = new Blob([response.data], { type: "application/pdf" });
+  const mimeType =
+    response.headers?.["content-type"] || "application/octet-stream";
+  const blob = new Blob([response.data], { type: mimeType });
   const blobUrl = window.URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = blobUrl;
@@ -243,6 +245,43 @@ export async function addPdfPageNumbers(payload) {
 export async function compressPdf(payload) {
   const response = await apiClient.post("/compression/compress", payload, {
     timeout: 60000,
+  });
+  return response.data;
+}
+
+export async function getConversionCapabilities() {
+  const response = await apiClient.get("/conversion/capabilities");
+  return response.data;
+}
+
+export async function convertDocument(payload) {
+  const response = await apiClient.post("/conversion/convert", payload, {
+    timeout: 120000,
+  });
+  return response.data;
+}
+
+export async function convertUploadedToPdf(
+  { conversionType, files, outputFilename },
+  onUploadProgress
+) {
+  const formData = new FormData();
+  formData.append("conversion_type", conversionType);
+  if (outputFilename && outputFilename.trim()) {
+    formData.append("output_filename", outputFilename.trim());
+  }
+  files.forEach((file) => {
+    formData.append("files", file);
+  });
+
+  const response = await apiClient.post("/conversion/to-pdf", formData, {
+    timeout: 120000,
+    onUploadProgress: (progressEvent) => {
+      if (onUploadProgress && progressEvent.total) {
+        const pct = Math.round((progressEvent.loaded * 100) / progressEvent.total);
+        onUploadProgress(pct);
+      }
+    },
   });
   return response.data;
 }

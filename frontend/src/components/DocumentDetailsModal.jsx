@@ -117,7 +117,14 @@ export default function DocumentDetailsModal({
             onClick={() => onDownload(documentItem)}
           >
             <Download className="h-4 w-4" aria-hidden="true" />
-            <span>{isDownloading ? "Downloading..." : "Download PDF"}</span>
+            <span>
+              {isDownloading
+                ? "Downloading..."
+                : documentItem.mime_type === "application/pdf" ||
+                    !documentItem.mime_type
+                  ? "Download PDF"
+                  : "Download File"}
+            </span>
           </Button>
         </div>
       </div>

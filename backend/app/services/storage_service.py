@@ -35,17 +35,20 @@ class LocalDocumentStorage:
             raise StorageSecurityError("Resolved storage path escapes storage root.")
         return candidate
 
-    def save_pdf(
+    def save_bytes(
         self,
         user_id: uuid.UUID,
         document_id: uuid.UUID,
         content: bytes,
+        extension: str = ".pdf",
     ) -> tuple[str, str]:
-        """Persist PDF bytes under <storage_root>/<user_id>/<document_id>.pdf.
+        """Persist document bytes under <storage_root>/<user_id>/<document_id><extension>.
 
         Returns (stored_filename, relative_storage_path).
         """
-        stored_filename = f"{document_id}.pdf"
+        normalized_ext = extension if extension.startswith(".") else f".{extension}"
+        normalized_ext = normalized_ext.lower()
+        stored_filename = f"{document_id}{normalized_ext}"
         relative_path = f"{user_id}/{stored_filename}"
         target_path = self._safe_resolve(relative_path)
         target_path.parent.mkdir(parents=True, exist_ok=True)
@@ -60,6 +63,20 @@ class LocalDocumentStorage:
             raise
 
         return stored_filename, relative_path
+
+    def save_pdf(
+        self,
+        user_id: uuid.UUID,
+        document_id: uuid.UUID,
+        content: bytes,
+    ) -> tuple[str, str]:
+        """Persist PDF bytes under <storage_root>/<user_id>/<document_id>.pdf."""
+        return self.save_bytes(
+            user_id=user_id,
+            document_id=document_id,
+            content=content,
+            extension=".pdf",
+        )
 
     def resolve_existing_file(self, relative_path: str) -> Path | None:
         """Return resolved Path if the stored PDF exists inside storage root, else None."""
