@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FileText, LogOut, Menu, User, X } from "lucide-react";
+import { FileText, KeyRound, LogOut, Menu, User, X } from "lucide-react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import Button from "./Button";
@@ -75,6 +75,13 @@ export default function Navbar() {
         <div className="hidden items-center gap-3 md:flex">
           {isAuthenticated ? (
             <>
+              <Link
+                to="/settings/ai"
+                className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100 hover:text-violet-700"
+              >
+                <KeyRound className="h-4 w-4 text-violet-600" aria-hidden="true" />
+                <span>AI Settings</span>
+              </Link>
               <Link
                 to="/profile"
                 className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100 hover:text-blue-600"

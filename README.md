@@ -273,3 +273,13 @@ When `ENVIRONMENT` is set to `development` or `staging`, interactive OpenAPI doc
 - **Optional Multi-Language Engine:** `pytesseract==0.3.13` with host `tesseract-ocr` 5.x binary and `.traineddata` language packs (`eng`, `hin`, `tam`, combined `eng+hin`).
 - **Workspaces:** `/tools/ocr-pdf`, `/tools/searchable-pdf`, and `/tools/image-to-text`.
 - **Full Documentation:** See [docs/ocr.md](docs/ocr.md) for binary installation, language packs, environment variables, API contracts, and deployment limits.
+
+---
+
+## 19. AI PDF Chat (Phase 11 — BYOK)
+
+- **Bring Your Own Key (BYOK):** Users configure and manage their own personal OpenAI API keys at `/settings/ai` or on `/profile`; keys are Fernet-encrypted on the backend via `AI_ENCRYPTION_KEY`, stored per user in `user_ai_configs`, and never depend on a shared personal key.
+- **LLM & Embeddings:** Async OpenAI-compatible provider abstraction (`gpt-4o-mini` + `text-embedding-3-small` by default, configurable via `AI_PROVIDER`, `AI_BASE_URL`, `AI_LLM_MODEL`, and `AI_EMBEDDING_MODEL`).
+- **Extraction & Vector Storage:** Page-by-page PyMuPDF extraction with automatic Phase 10 OCR fallback for scanned pages, persistent PostgreSQL-compatible chunk/embedding storage (`document_chunks`, `document_index_statuses`), SHA-256 deduplication, and semantic cosine retrieval.
+- **Chat History & Citations:** Multi-session persistent conversations (`chat_sessions`, `chat_messages`), prompt-injection defenses, verified page citations (`Page N`), and clickable source page previews at `/tools/chat-with-pdf`.
+- **Full Documentation:** See [docs/ai_pdf_chat.md](docs/ai_pdf_chat.md) for BYOK architecture, Fernet key generation, migrations `20261219_0003` / `20261219_0004`, API endpoints, and limitations.

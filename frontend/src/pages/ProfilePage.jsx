@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { CheckCircle2, Mail, ShieldCheck, User } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import AiApiKeySettingsCard from "../components/AiApiKeySettingsCard";
 import Button from "../components/Button";
 import PageHeader from "../components/PageHeader";
 import { useAuth } from "../context/AuthContext";
@@ -204,6 +205,10 @@ export default function ProfilePage() {
             </div>
           </form>
         </section>
+
+        <div className="lg:col-span-3">
+          <AiApiKeySettingsCard />
+        </div>
       </div>
     </div>
   );

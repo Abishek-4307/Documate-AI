@@ -425,4 +425,95 @@ export async function ocrImageFile(formData) {
   return response.data;
 }
 
+export async function getAiChatStatus() {
+  const response = await apiClient.get("/ai-chat/status", {
+    timeout: 30000,
+  });
+  return response.data;
+}
+
+export async function getDocumentIndexStatus(documentId) {
+  const response = await apiClient.get(
+    `/ai-chat/documents/${documentId}/index-status`,
+    { timeout: 30000 }
+  );
+  return response.data;
+}
+
+export async function indexDocumentForChat(
+  documentId,
+  { forceReindex = false, ocrLanguage = "eng" } = {}
+) {
+  const response = await apiClient.post(
+    `/ai-chat/documents/${documentId}/index`,
+    {
+      force_reindex: forceReindex,
+      ocr_language: ocrLanguage,
+    },
+    { timeout: 120000 }
+  );
+  return response.data;
+}
+
+export async function createChatSession(payload) {
+  const response = await apiClient.post("/ai-chat/sessions", payload, {
+    timeout: 30000,
+  });
+  return response.data;
+}
+
+export async function listChatSessions(documentId = null) {
+  const response = await apiClient.get("/ai-chat/sessions", {
+    params: documentId ? { document_id: documentId } : undefined,
+    timeout: 30000,
+  });
+  return response.data;
+}
+
+export async function getChatSessionDetail(sessionId) {
+  const response = await apiClient.get(`/ai-chat/sessions/${sessionId}`, {
+    timeout: 30000,
+  });
+  return response.data;
+}
+
+export async function deleteChatSession(sessionId) {
+  const response = await apiClient.delete(`/ai-chat/sessions/${sessionId}`, {
+    timeout: 30000,
+  });
+  return response.data;
+}
+
+export async function askChatQuestion(sessionId, payload) {
+  const response = await apiClient.post(
+    `/ai-chat/sessions/${sessionId}/messages`,
+    payload,
+    { timeout: 90000 }
+  );
+  return response.data;
+}
+
+export async function getUserAiConfig() {
+  const response = await apiClient.get("/ai-chat/config", {
+    timeout: 30000,
+  });
+  return response.data;
+}
+
+export async function saveUserAiConfig(apiKey) {
+  const response = await apiClient.put(
+    "/ai-chat/config",
+    { api_key: apiKey },
+    { timeout: 30000 }
+  );
+  return response.data;
+}
+
+export async function deleteUserAiConfig() {
+  const response = await apiClient.delete("/ai-chat/config", {
+    timeout: 30000,
+  });
+  return response.data;
+}
+
 export default apiClient;

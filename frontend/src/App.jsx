@@ -2,6 +2,8 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import ProtectedRoute from "./components/ProtectedRoute";
 import { AuthProvider } from "./context/AuthContext";
 import MainLayout from "./layouts/MainLayout";
+import AiPdfChatPage from "./pages/AiPdfChatPage";
+import AiSettingsPage from "./pages/AiSettingsPage";
 import AllToolsPage from "./pages/AllToolsPage";
 import CompressPdfPage from "./pages/CompressPdfPage";
 import ConvertPdfPage from "./pages/ConvertPdfPage";
@@ -190,6 +192,22 @@ export default function App() {
               element={
                 <ProtectedRoute>
                   <ImageToTextPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/tools/chat-with-pdf"
+              element={
+                <ProtectedRoute>
+                  <AiPdfChatPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/settings/ai"
+              element={
+                <ProtectedRoute>
+                  <AiSettingsPage />
                 </ProtectedRoute>
               }
             />

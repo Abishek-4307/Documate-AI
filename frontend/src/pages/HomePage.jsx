@@ -117,8 +117,14 @@ export default function HomePage() {
                     <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-violet-100 text-violet-700">
                       <ToolIcon name={feature.icon} className="h-5 w-5" />
                     </span>
-                    <span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-violet-700 ring-1 ring-violet-200">
-                      Coming Soon
+                    <span
+                      className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ${
+                        feature.route
+                          ? "bg-emerald-50 text-emerald-700 ring-emerald-200"
+                          : "bg-white text-violet-700 ring-violet-200"
+                      }`}
+                    >
+                      {feature.route ? "Available Now" : "Coming Soon"}
                     </span>
                   </div>
                   <h3 className="mt-4 text-lg font-semibold text-slate-900">
@@ -127,6 +133,14 @@ export default function HomePage() {
                   <p className="mt-2 text-sm leading-relaxed text-slate-600">
                     {feature.description}
                   </p>
+                  {feature.route && (
+                    <div className="mt-4">
+                      <Button to={feature.route} variant="outline" size="sm">
+                        <span>Open {feature.title}</span>
+                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </Button>
+                    </div>
+                  )}
                 </div>
               </div>
             ))}

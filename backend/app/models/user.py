@@ -74,4 +74,17 @@ class User(Base):
         back_populates="owner",
         cascade="all, delete-orphan",
     )
+    chat_sessions = relationship(
+        "ChatSession",
+        back_populates="owner",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+    ai_config = relationship(
+        "UserAiConfig",
+        back_populates="owner",
+        uselist=False,
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
 

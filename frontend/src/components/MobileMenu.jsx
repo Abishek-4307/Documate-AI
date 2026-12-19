@@ -49,6 +49,15 @@ export default function MobileMenu({ isOpen, onClose, navLinks }) {
           {isAuthenticated ? (
             <>
               <Button
+                to="/settings/ai"
+                variant="outline"
+                size="sm"
+                className="w-full"
+                onClick={onClose}
+              >
+                AI Settings
+              </Button>
+              <Button
                 to="/profile"
                 variant="outline"
                 size="sm"

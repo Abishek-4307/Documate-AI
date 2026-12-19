@@ -73,3 +73,22 @@ class Document(Base):
     )
 
     owner = relationship("User", back_populates="documents")
+    index_status = relationship(
+        "DocumentIndexStatus",
+        back_populates="document",
+        uselist=False,
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+    chunks = relationship(
+        "DocumentChunk",
+        back_populates="document",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+    chat_sessions = relationship(
+        "ChatSession",
+        back_populates="document",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )

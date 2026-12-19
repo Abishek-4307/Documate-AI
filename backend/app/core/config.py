@@ -60,6 +60,26 @@ class Settings(BaseSettings):
     OCR_PAGE_TEXT_MIN_CHARS: int = Field(default=25, ge=0, le=500)
     TESSERACT_CMD: str = Field(default="")
 
+    # AI Provider & RAG Settings (Phase 11 — BYOK)
+    AI_PROVIDER: Literal["openai"] = Field(default="openai")
+    AI_ENCRYPTION_KEY: str = Field(default="", repr=False)
+    AI_BASE_URL: str = Field(default="https://api.openai.com/v1")
+    AI_LLM_MODEL: str = Field(default="gpt-4o-mini")
+    AI_EMBEDDING_MODEL: str = Field(default="text-embedding-3-small")
+    AI_EMBEDDING_DIMENSIONS: int = Field(default=1536, ge=64, le=4096)
+    AI_REQUEST_TIMEOUT_SECONDS: float = Field(default=45.0, ge=5.0, le=300.0)
+    AI_MAX_OUTPUT_TOKENS: int = Field(default=900, ge=64, le=4096)
+    AI_TEMPERATURE: float = Field(default=0.1, ge=0.0, le=1.0)
+    AI_CHUNK_SIZE_CHARS: int = Field(default=1100, ge=200, le=4000)
+    AI_CHUNK_OVERLAP_CHARS: int = Field(default=180, ge=0, le=1000)
+    AI_TOP_K_CHUNKS: int = Field(default=5, ge=1, le=20)
+    AI_MIN_SIMILARITY_SCORE: float = Field(default=0.18, ge=0.0, le=1.0)
+    AI_CHAT_HISTORY_TURNS: int = Field(default=6, ge=0, le=20)
+    AI_CHAT_MAX_QUESTION_CHARS: int = Field(default=2000, ge=50, le=8000)
+    AI_MAX_CHUNKS_PER_DOCUMENT: int = Field(default=1200, ge=50, le=5000)
+    AI_CHAT_RATE_LIMIT_REQUESTS: int = Field(default=20, ge=1, le=300)
+    AI_CHAT_RATE_LIMIT_WINDOW_SECONDS: int = Field(default=60, ge=10, le=3600)
+
     @field_validator("ENVIRONMENT", mode="before")
     @classmethod
     def normalize_environment(cls, value: str) -> str:
@@ -115,6 +135,17 @@ class Settings(BaseSettings):
         if configured.is_absolute():
             return configured
         return (backend_dir / configured).resolve()
+
+    @property
+    def normalized_ai_base_url(self) -> str:
+        """Normalize the configured AI API base URL without trailing slashes."""
+        url = self.AI_BASE_URL.strip().rstrip("/")
+        return url or "https://api.openai.com/v1"
+
+    @property
+    def ai_models_configured(self) -> bool:
+        """Return True when LLM and embedding model names are non-empty."""
+        return bool(self.AI_LLM_MODEL.strip() and self.AI_EMBEDDING_MODEL.strip())
 
 
 @lru_cache

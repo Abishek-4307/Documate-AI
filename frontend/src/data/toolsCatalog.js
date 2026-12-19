@@ -351,6 +351,24 @@ export const TOOL_CATEGORIES = [
       },
     ],
   },
+  {
+    id: "ai",
+    name: "AI PDF Assistant",
+    description:
+      "Ask natural-language questions grounded in your uploaded PDFs with page citations.",
+    tools: [
+      {
+        id: "chat-with-pdf",
+        name: "Chat with PDF",
+        description:
+          "Ask questions about your PDFs and get grounded answers with verified page references.",
+        icon: "MessageSquareText",
+        route: "/tools/chat-with-pdf",
+        popular: false,
+        accent: "violet",
+      },
+    ],
+  },
 ];
 
 export const POPULAR_TOOLS = TOOL_CATEGORIES.flatMap((category) =>
@@ -496,6 +514,7 @@ export const AI_FEATURES = [
     description:
       "Ask natural-language questions and get cited answers directly from lengthy contracts, papers, or manuals.",
     icon: "MessageSquareText",
+    route: "/tools/chat-with-pdf",
   },
   {
     id: "ai-pdf-summary",
