@@ -388,4 +388,41 @@ export async function verifyPdfSignatures(documentId) {
   return response.data;
 }
 
+export async function getOcrCapabilities() {
+  const response = await apiClient.get("/ocr/capabilities", {
+    timeout: 30000,
+  });
+  return response.data;
+}
+
+export async function ocrStoredPdf(payload) {
+  const response = await apiClient.post("/ocr/pdf", payload, {
+    timeout: 120000,
+  });
+  return response.data;
+}
+
+export async function ocrUploadedPdf(formData) {
+  const response = await apiClient.post("/ocr/pdf/upload", formData, {
+    headers: { "Content-Type": undefined },
+    timeout: 120000,
+  });
+  return response.data;
+}
+
+export async function generateSearchablePdf(payload) {
+  const response = await apiClient.post("/ocr/searchable-pdf", payload, {
+    timeout: 120000,
+  });
+  return response.data;
+}
+
+export async function ocrImageFile(formData) {
+  const response = await apiClient.post("/ocr/image", formData, {
+    headers: { "Content-Type": undefined },
+    timeout: 120000,
+  });
+  return response.data;
+}
+
 export default apiClient;

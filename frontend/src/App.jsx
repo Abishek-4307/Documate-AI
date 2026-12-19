@@ -10,10 +10,12 @@ import EditPdfPage from "./pages/EditPdfPage";
 import ExtractPdfPage from "./pages/ExtractPdfPage";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 import HomePage from "./pages/HomePage";
+import ImageToTextPage from "./pages/ImageToTextPage";
 import LoginPage from "./pages/LoginPage";
 import MergePdfPage from "./pages/MergePdfPage";
 import MyDocumentsPage from "./pages/MyDocumentsPage";
 import NotFoundPage from "./pages/NotFoundPage";
+import OcrPdfPage from "./pages/OcrPdfPage";
 import OrganizePdfPage from "./pages/OrganizePdfPage";
 import PageNumbersPage from "./pages/PageNumbersPage";
 import PdfMetadataPage from "./pages/PdfMetadataPage";
@@ -23,6 +25,7 @@ import RedactPdfPage from "./pages/RedactPdfPage";
 import RegisterPage from "./pages/RegisterPage";
 import RemovePagesPage from "./pages/RemovePagesPage";
 import RotatePdfPage from "./pages/RotatePdfPage";
+import SearchablePdfPage from "./pages/SearchablePdfPage";
 import SignPdfPage from "./pages/SignPdfPage";
 import SplitPdfPage from "./pages/SplitPdfPage";
 import UnlockPdfPage from "./pages/UnlockPdfPage";
@@ -163,6 +166,30 @@ export default function App() {
               element={
                 <ProtectedRoute>
                   <VerifySignaturesPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/tools/ocr-pdf"
+              element={
+                <ProtectedRoute>
+                  <OcrPdfPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/tools/searchable-pdf"
+              element={
+                <ProtectedRoute>
+                  <SearchablePdfPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/tools/image-to-text"
+              element={
+                <ProtectedRoute>
+                  <ImageToTextPage />
                 </ProtectedRoute>
               }
             />

@@ -264,3 +264,12 @@ When `ENVIRONMENT` is set to `development` or `staging`, interactive OpenAPI doc
 
 - **Frontend (Vercel):** Deploy the `frontend/` directory as a Vite project (`npm run build` outputting `dist/`), setting `VITE_API_BASE_URL` to the production Render API URL.
 - **Backend (Render):** Deploy the `backend/` directory as a Python Web Service running `uvicorn main:app --host 0.0.0.0 --port $PORT`, with `ENVIRONMENT=production`, `DATABASE_URL` pointing to Supabase PostgreSQL, a strong `SECRET_KEY`, and `ALLOWED_ORIGINS` set to the Vercel frontend origin.
+
+---
+
+## 18. OCR & Document Scanning (Phase 10)
+
+- **Default CPU Engine:** `rapidocr-onnxruntime==1.4.4` (English OCR with zero external OS binaries).
+- **Optional Multi-Language Engine:** `pytesseract==0.3.13` with host `tesseract-ocr` 5.x binary and `.traineddata` language packs (`eng`, `hin`, `tam`, combined `eng+hin`).
+- **Workspaces:** `/tools/ocr-pdf`, `/tools/searchable-pdf`, and `/tools/image-to-text`.
+- **Full Documentation:** See [docs/ocr.md](docs/ocr.md) for binary installation, language packs, environment variables, API contracts, and deployment limits.

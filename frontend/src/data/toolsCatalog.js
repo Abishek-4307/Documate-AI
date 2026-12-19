@@ -313,6 +313,44 @@ export const TOOL_CATEGORIES = [
       },
     ],
   },
+  {
+    id: "ocr",
+    name: "OCR & Document Scanning",
+    description:
+      "Extract searchable text from scanned PDFs and raster images cleanly on CPU.",
+    tools: [
+      {
+        id: "ocr-pdf",
+        name: "OCR PDF",
+        description:
+          "Extract page-by-page text from scanned or mixed digital/scanned PDFs.",
+        icon: "ScanSearch",
+        route: "/tools/ocr-pdf",
+        popular: false,
+        accent: "blue",
+      },
+      {
+        id: "searchable-pdf",
+        name: "Searchable PDF",
+        description:
+          "Add an invisible searchable OCR text layer onto scanned PDF documents.",
+        icon: "FileText",
+        route: "/tools/searchable-pdf",
+        popular: false,
+        accent: "violet",
+      },
+      {
+        id: "image-to-text",
+        name: "Image to Text",
+        description:
+          "Recognize printed text from PNG, JPG, TIFF, BMP, and WEBP images.",
+        icon: "Image",
+        route: "/tools/image-to-text",
+        popular: false,
+        accent: "blue",
+      },
+    ],
+  },
 ];
 
 export const POPULAR_TOOLS = TOOL_CATEGORIES.flatMap((category) =>

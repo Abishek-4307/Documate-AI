@@ -52,6 +52,14 @@ class Settings(BaseSettings):
     MAX_PDF_PAGES: int = Field(default=500, ge=1, le=10000)
     DOCUMENT_STORAGE_PATH: str = Field(default="storage/documents")
 
+    # OCR & Document Scanning (Phase 10)
+    OCR_DEFAULT_DPI: int = Field(default=200, ge=100, le=400)
+    OCR_MAX_DPI: int = Field(default=300, ge=150, le=400)
+    OCR_MAX_IMAGE_DIMENSION: int = Field(default=10000, ge=1000, le=20000)
+    OCR_MAX_IMAGE_PIXELS: int = Field(default=40_000_000, ge=1_000_000, le=100_000_000)
+    OCR_PAGE_TEXT_MIN_CHARS: int = Field(default=25, ge=0, le=500)
+    TESSERACT_CMD: str = Field(default="")
+
     @field_validator("ENVIRONMENT", mode="before")
     @classmethod
     def normalize_environment(cls, value: str) -> str:
