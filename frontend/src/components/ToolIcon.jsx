@@ -29,6 +29,7 @@ import {
   Sparkles,
   Stamp,
   Table,
+  Tags,
   Unlock,
   Zap,
 } from "lucide-react";
@@ -64,6 +65,7 @@ const ICON_MAP = {
   Sparkles,
   Stamp,
   Table,
+  Tags,
   Unlock,
   Zap,
 };

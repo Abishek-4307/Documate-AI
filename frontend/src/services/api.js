@@ -516,4 +516,52 @@ export async function deleteUserAiConfig() {
   return response.data;
 }
 
+export async function summarizePdf({ documentId, summaryLength = "medium" }) {
+  const response = await apiClient.post(
+    "/ai-intelligence/summarize",
+    {
+      document_id: documentId,
+      summary_length: summaryLength,
+    },
+    { timeout: 120000 }
+  );
+  return response.data;
+}
+
+export async function extractPdfInformation(documentId) {
+  const response = await apiClient.post(
+    "/ai-intelligence/extract-information",
+    { document_id: documentId },
+    { timeout: 120000 }
+  );
+  return response.data;
+}
+
+export async function recognizePdfEntities(documentId) {
+  const response = await apiClient.post(
+    "/ai-intelligence/recognize-entities",
+    { document_id: documentId },
+    { timeout: 120000 }
+  );
+  return response.data;
+}
+
+export async function extractPdfTables(documentId) {
+  const response = await apiClient.post(
+    "/ai-intelligence/extract-tables",
+    { document_id: documentId },
+    { timeout: 120000 }
+  );
+  return response.data;
+}
+
+export async function classifyPdfDocument(documentId) {
+  const response = await apiClient.post(
+    "/ai-intelligence/classify-document",
+    { document_id: documentId },
+    { timeout: 120000 }
+  );
+  return response.data;
+}
+
 export default apiClient;

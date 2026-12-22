@@ -283,3 +283,41 @@ When `ENVIRONMENT` is set to `development` or `staging`, interactive OpenAPI doc
 - **Extraction & Vector Storage:** Page-by-page PyMuPDF extraction with automatic Phase 10 OCR fallback for scanned pages, persistent PostgreSQL-compatible chunk/embedding storage (`document_chunks`, `document_index_statuses`), SHA-256 deduplication, and semantic cosine retrieval.
 - **Chat History & Citations:** Multi-session persistent conversations (`chat_sessions`, `chat_messages`), prompt-injection defenses, verified page citations (`Page N`), and clickable source page previews at `/tools/chat-with-pdf`.
 - **Full Documentation:** See [docs/ai_pdf_chat.md](docs/ai_pdf_chat.md) for BYOK architecture, Fernet key generation, migrations `20261219_0003` / `20261219_0004`, API endpoints, and limitations.
+
+---
+
+## 20. AI PDF Summarization (Phase 12 — Task 1)
+
+- **Grounded Summaries (`POST /api/v1/ai-intelligence/summarize`):** Generates structured summaries (`overview`, `executive_summary`, `main_topics`, `important_points`, `key_findings`, `important_dates_and_figures`, `conclusions`, and verified `page_references`) in `short`, `medium`, or `detailed` depth.
+- **BYOK & OCR Reuse:** Uses the authenticated user's configured BYOK OpenAI key, PyMuPDF text extraction with automatic Phase 10 OCR fallback on scanned pages, map-reduce synthesis for large PDFs, and prompt-injection guardrails.
+- **Workspace:** `/tools/ai-pdf-summarizer` with summary depth selection, BYOK readiness checks, and clickable page preview modals.
+- **Full Documentation:** See [docs/ai_pdf_summarizer.md](docs/ai_pdf_summarizer.md) for request/response schemas and known limitations.
+
+---
+
+## 21. AI Key Information Extraction (Phase 12 — Task 2)
+
+- **Structured Extraction (`POST /api/v1/ai-intelligence/extract-information`):** Extracts `document_details`, `people_and_organizations`, `important_dates`, `financial_information`, `contact_information`, and `other_important_details` with explicit-vs-inferred certainty tracking and verified page references.
+- **Map-Reduce Merging, BYOK & OCR Reuse:** Reuses per-user BYOK OpenAI keys, PyMuPDF + Phase 10 OCR fallback, bounded multi-batch deduplication, and strict JSON validation.
+- **Workspace:** `/tools/extract-pdf-information` with structured cards, clickable page previews, Copy Text, and Download JSON export.
+- **Full Documentation:** See [docs/ai_key_information_extraction.md](docs/ai_key_information_extraction.md).
+
+---
+
+## 22. Named Entity Recognition (Phase 12 — Task 3)
+
+- **Categorized NER (`POST /api/v1/ai-intelligence/recognize-entities`):** Identifies `PERSON`, `ORGANIZATION`, `LOCATION`, `DATE_TIME`, `FINANCIAL`, `CONTACT`, `IDENTIFIER`, and `OTHER` entities with exact surface text, normalized values, context snippets, certainty (`explicit` / `inferred`), `extraction_source` (`digital_text` / `ocr` / `mixed`), and deduplicated multi-page references.
+- **Workspace:** `/tools/recognize-pdf-entities` featuring category tabs, entity counts, clickable page previews (`CitedPagePreviewModal`), Copy Entities, and Download JSON export.
+- **Full Documentation:** See [docs/ai_named_entity_recognition.md](docs/ai_named_entity_recognition.md).
+
+## 23. Table & Structured Data Extraction (Phase 12 — Task 4)
+
+- **Hybrid Table Extraction (`POST /api/v1/ai-intelligence/extract-tables`):** Runs deterministic PyMuPDF `page.find_tables()` extraction first on digital pages (requiring zero AI calls when tables have clean grids), with automatic RapidOCR fallback on scanned pages and BYOK AI structuring for borderless or ambiguous layouts.
+- **Multi-Page & Exports:** Merges consecutive multi-page continuations, preserves formatted cell strings verbatim, and provides per-table RFC 4180 CSV download, JSON download, Copy Table / Copy All Tables, and clickable page previews in `/tools/extract-pdf-tables`.
+- **Full Documentation:** See [docs/ai_table_extraction.md](docs/ai_table_extraction.md).
+
+## 24. AI Document Classification (Phase 12 — Task 5)
+
+- **Content-Grounded Classification (`POST /api/v1/ai-intelligence/classify-document`):** Classifies digital and OCR-scanned PDFs across 10 core domains (`FINANCIAL`, `LEGAL`, `PERSONAL`, `EDUCATIONAL`, `EMPLOYMENT`, `BUSINESS`, `MEDICAL`, `GOVERNMENT`, `TECHNICAL`, `OTHER`) using actual document evidence, calibrated confidence scores, alternative/mixed-document categories, and verified page citations via BYOK OpenAI credentials.
+- **Workspace & Export:** `/tools/classify-pdf` featuring category badges, confidence bars, supporting indicators, alternative classifications, clickable page previews (`CitedPagePreviewModal`), Copy Report, and Download JSON export.
+- **Full Documentation:** See [docs/ai_document_classification.md](docs/ai_document_classification.md).

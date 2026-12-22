@@ -206,6 +206,10 @@ class AiChatService:
         self.storage = LocalDocumentStorage()
         self._provider_factory = provider_factory
 
+    def resolve_user_ai_provider(self, current_user: User) -> BaseAIProvider:
+        """Load and decrypt strictly current_user's BYOK key to construct an AI provider."""
+        return self._resolve_provider(current_user)
+
     def _resolve_provider(self, current_user: User) -> BaseAIProvider:
         """Load and decrypt strictly current_user's BYOK key to construct an AI provider."""
         user_config = self.ai_repo.get_user_ai_config(current_user.id)

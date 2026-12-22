@@ -93,9 +93,11 @@ export default function CitedPagePreviewModal({ citation, onClose }) {
               <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
                 {sourceLabel}
               </span>
-              <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-700">
-                {similarityPct}% match
-              </span>
+              {typeof citation.score === "number" && (
+                <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-700">
+                  {similarityPct}% match
+                </span>
+              )}
             </div>
             <h2
               id="cited-page-preview-title"
@@ -119,7 +121,11 @@ export default function CitedPagePreviewModal({ citation, onClose }) {
           <div className="border-b border-slate-200 bg-slate-50/70 p-5 lg:col-span-2 lg:border-r lg:border-b-0">
             <div className="flex items-center gap-2 text-xs font-semibold tracking-wider text-slate-500 uppercase">
               <FileText className="h-4 w-4 text-violet-600" aria-hidden="true" />
-              <span>Retrieved Excerpt (Chunk #{citation.chunk_index})</span>
+              <span>
+                {typeof citation.chunk_index === "number"
+                  ? `Retrieved Excerpt (Chunk #${citation.chunk_index})`
+                  : "Page Reference Note"}
+              </span>
             </div>
             <blockquote className="mt-3 rounded-xl border border-slate-200 bg-white p-4 text-sm leading-relaxed text-slate-700 shadow-2xs">
               {citation.excerpt}

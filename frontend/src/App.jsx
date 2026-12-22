@@ -4,11 +4,15 @@ import { AuthProvider } from "./context/AuthContext";
 import MainLayout from "./layouts/MainLayout";
 import AiPdfChatPage from "./pages/AiPdfChatPage";
 import AiSettingsPage from "./pages/AiSettingsPage";
+import AiSummarizerPage from "./pages/AiSummarizerPage";
 import AllToolsPage from "./pages/AllToolsPage";
+import ClassifyDocumentPage from "./pages/ClassifyDocumentPage";
 import CompressPdfPage from "./pages/CompressPdfPage";
 import ConvertPdfPage from "./pages/ConvertPdfPage";
 import ConvertToPdfPage from "./pages/ConvertToPdfPage";
 import EditPdfPage from "./pages/EditPdfPage";
+import ExtractInfoPage from "./pages/ExtractInfoPage";
+import ExtractTablesPage from "./pages/ExtractTablesPage";
 import ExtractPdfPage from "./pages/ExtractPdfPage";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 import HomePage from "./pages/HomePage";
@@ -23,6 +27,7 @@ import PageNumbersPage from "./pages/PageNumbersPage";
 import PdfMetadataPage from "./pages/PdfMetadataPage";
 import ProfilePage from "./pages/ProfilePage";
 import ProtectPdfPage from "./pages/ProtectPdfPage";
+import RecognizeEntitiesPage from "./pages/RecognizeEntitiesPage";
 import RedactPdfPage from "./pages/RedactPdfPage";
 import RegisterPage from "./pages/RegisterPage";
 import RemovePagesPage from "./pages/RemovePagesPage";
@@ -200,6 +205,46 @@ export default function App() {
               element={
                 <ProtectedRoute>
                   <AiPdfChatPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/tools/ai-pdf-summarizer"
+              element={
+                <ProtectedRoute>
+                  <AiSummarizerPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/tools/extract-pdf-information"
+              element={
+                <ProtectedRoute>
+                  <ExtractInfoPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/tools/recognize-pdf-entities"
+              element={
+                <ProtectedRoute>
+                  <RecognizeEntitiesPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/tools/extract-pdf-tables"
+              element={
+                <ProtectedRoute>
+                  <ExtractTablesPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/tools/classify-pdf"
+              element={
+                <ProtectedRoute>
+                  <ClassifyDocumentPage />
                 </ProtectedRoute>
               }
             />

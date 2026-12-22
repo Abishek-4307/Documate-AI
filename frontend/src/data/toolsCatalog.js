@@ -367,6 +367,56 @@ export const TOOL_CATEGORIES = [
         popular: false,
         accent: "violet",
       },
+      {
+        id: "ai-pdf-summarizer",
+        name: "AI PDF Summarizer",
+        description:
+          "Distill lengthy PDFs into short, medium, or detailed summaries with key findings and page references.",
+        icon: "Sparkles",
+        route: "/tools/ai-pdf-summarizer",
+        popular: false,
+        accent: "blue",
+      },
+      {
+        id: "extract-pdf-information",
+        name: "Extract Key Information",
+        description:
+          "Extract entities, dates, financial figures, contacts, and document identifiers with page references.",
+        icon: "ScanSearch",
+        route: "/tools/extract-pdf-information",
+        popular: false,
+        accent: "violet",
+      },
+      {
+        id: "recognize-pdf-entities",
+        name: "Named Entity Recognition",
+        description:
+          "Identify and group people, organizations, locations, dates, financials, contacts, and IDs with page links.",
+        icon: "BrainCircuit",
+        route: "/tools/recognize-pdf-entities",
+        popular: false,
+        accent: "blue",
+      },
+      {
+        id: "extract-pdf-tables",
+        name: "Table & Data Extraction",
+        description:
+          "Extract structured tables from digital and scanned PDFs with CSV and JSON export and page links.",
+        icon: "Table",
+        route: "/tools/extract-pdf-tables",
+        popular: false,
+        accent: "blue",
+      },
+      {
+        id: "classify-pdf",
+        name: "Classify Document",
+        description:
+          "Categorize PDFs by actual content into Financial, Legal, Medical, Employment, Educational, and more.",
+        icon: "Tags",
+        route: "/tools/classify-pdf",
+        popular: false,
+        accent: "violet",
+      },
     ],
   },
 ];
@@ -522,6 +572,7 @@ export const AI_FEATURES = [
     description:
       "Distill multi-page reports into executive briefs, bullet takeaways, and key action items in seconds.",
     icon: "Sparkles",
+    route: "/tools/ai-pdf-summarizer",
   },
   {
     id: "ai-notes-generator",
