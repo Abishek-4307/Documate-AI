@@ -321,3 +321,27 @@ When `ENVIRONMENT` is set to `development` or `staging`, interactive OpenAPI doc
 - **Content-Grounded Classification (`POST /api/v1/ai-intelligence/classify-document`):** Classifies digital and OCR-scanned PDFs across 10 core domains (`FINANCIAL`, `LEGAL`, `PERSONAL`, `EDUCATIONAL`, `EMPLOYMENT`, `BUSINESS`, `MEDICAL`, `GOVERNMENT`, `TECHNICAL`, `OTHER`) using actual document evidence, calibrated confidence scores, alternative/mixed-document categories, and verified page citations via BYOK OpenAI credentials.
 - **Workspace & Export:** `/tools/classify-pdf` featuring category badges, confidence bars, supporting indicators, alternative classifications, clickable page previews (`CitedPagePreviewModal`), Copy Report, and Download JSON export.
 - **Full Documentation:** See [docs/ai_document_classification.md](docs/ai_document_classification.md).
+
+## 25. AI Important Points & Insights (Phase 12 — Task 6)
+
+- **Multi-Lens Insight Analysis (`POST /api/v1/ai-intelligence/extract-insights`):** Extracts `overall_insight`, `key_takeaways`, `critical_observations`, `risks_and_concerns`, `strengths`, `weaknesses`, `opportunities`, and `important_figures` with `high`/`medium`/`low` importance, `evidence`/`interpretation` basis tags, deduplication, and verified page citations via BYOK OpenAI credentials.
+- **Workspace & Export:** `/tools/pdf-insights` featuring prioritized category cards, clickable PDF page previews (`CitedPagePreviewModal`), Copy Report, and Download JSON export.
+- **Full Documentation:** See [docs/ai_document_insights.md](docs/ai_document_insights.md).
+
+## 26. AI Action Items & Deadline Extraction (Phase 12 — Task 7)
+
+- **Task & Deadline Engine (`POST /api/v1/ai-intelligence/extract-action-items`):** Identifies action items, assigned persons/organizations, priorities (`HIGH`/`MEDIUM`/`LOW`/`UNSPECIFIED`), statuses, obligation types (`MANDATORY`/`RECOMMENDED`/`CONDITIONAL`), recurring obligations, follow-ups, and strict calendar date normalization (`YYYY-MM-DD` only when unambiguous; `null` for relative/ambiguous dates).
+- **Workspace & Export:** `/tools/action-items` with deadline schedule cards, priority/status/type badges, clickable PDF page previews (`CitedPagePreviewModal`), Copy Report, and Download JSON export.
+- **Full Documentation:** See [docs/ai_action_items.md](docs/ai_action_items.md).
+
+## 27. AI Document Comparison (Phase 12 — Task 8)
+
+- **Deterministic + Semantic Comparison (`POST /api/v1/ai-intelligence/compare-documents`):** Compares two user-owned PDFs (`Document A` vs `Document B`) across `CONTENT`, `FINANCIAL`, `DATE_DEADLINE`, `ENTITY`, and `STRUCTURAL` dimensions—classifying `ADDED`, `REMOVED`, `MODIFIED`, `UNCHANGED`, and `CONFLICTING` items with sensitive-ID masking, per-document page citations, and OCR fallback via BYOK OpenAI credentials.
+- **Workspace & Export:** `/tools/compare-pdfs` with dual PDF selectors (identical-selection guard), side-by-side values, category groups, dual-document page previews (`CitedPagePreviewModal`), Copy Report, and `<docA>_vs_<docB>_comparison.json` export.
+- **Full Documentation:** See [docs/ai_document_comparison.md](docs/ai_document_comparison.md).
+
+## 28. AI Structured Reports & Multi-Format Export (Phase 12 — Task 9)
+
+- **Customizable Reports (`POST /api/v1/ai-intelligence/generate-report` & `POST /api/v1/ai-intelligence/export-report`):** Generates 7 report types (`EXECUTIVE_SUMMARY`, `DETAILED_DOCUMENT_ANALYSIS`, `FINANCIAL_REPORT`, `LEGAL_DOCUMENT_REPORT`, `ACTION_ITEMS_REPORT`, `DOCUMENT_REVIEW_REPORT`, `CUSTOM_REPORT`) with per-section toggles, optional focus instructions, sensitive-ID masking, and verified page citations via BYOK OpenAI credentials.
+- **Workspace & Exports:** `/tools/structured-report` supporting live preview, `Copy Report`, and clean **JSON**, **TXT**, **CSV** (with formula-injection protection), and Unicode **PDF** exports.
+- **Full Documentation:** See [docs/ai_structured_reports.md](docs/ai_structured_reports.md).

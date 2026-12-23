@@ -2,11 +2,13 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 import ProtectedRoute from "./components/ProtectedRoute";
 import { AuthProvider } from "./context/AuthContext";
 import MainLayout from "./layouts/MainLayout";
+import ActionItemsPage from "./pages/ActionItemsPage";
 import AiPdfChatPage from "./pages/AiPdfChatPage";
 import AiSettingsPage from "./pages/AiSettingsPage";
 import AiSummarizerPage from "./pages/AiSummarizerPage";
 import AllToolsPage from "./pages/AllToolsPage";
 import ClassifyDocumentPage from "./pages/ClassifyDocumentPage";
+import CompareDocumentsPage from "./pages/CompareDocumentsPage";
 import CompressPdfPage from "./pages/CompressPdfPage";
 import ConvertPdfPage from "./pages/ConvertPdfPage";
 import ConvertToPdfPage from "./pages/ConvertToPdfPage";
@@ -17,6 +19,7 @@ import ExtractPdfPage from "./pages/ExtractPdfPage";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 import HomePage from "./pages/HomePage";
 import ImageToTextPage from "./pages/ImageToTextPage";
+import ImportantInsightsPage from "./pages/ImportantInsightsPage";
 import LoginPage from "./pages/LoginPage";
 import MergePdfPage from "./pages/MergePdfPage";
 import MyDocumentsPage from "./pages/MyDocumentsPage";
@@ -35,6 +38,7 @@ import RotatePdfPage from "./pages/RotatePdfPage";
 import SearchablePdfPage from "./pages/SearchablePdfPage";
 import SignPdfPage from "./pages/SignPdfPage";
 import SplitPdfPage from "./pages/SplitPdfPage";
+import StructuredReportPage from "./pages/StructuredReportPage";
 import UnlockPdfPage from "./pages/UnlockPdfPage";
 import UploadPdfPage from "./pages/UploadPdfPage";
 import VerifySignaturesPage from "./pages/VerifySignaturesPage";
@@ -245,6 +249,38 @@ export default function App() {
               element={
                 <ProtectedRoute>
                   <ClassifyDocumentPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/tools/pdf-insights"
+              element={
+                <ProtectedRoute>
+                  <ImportantInsightsPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/tools/action-items"
+              element={
+                <ProtectedRoute>
+                  <ActionItemsPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/tools/compare-pdfs"
+              element={
+                <ProtectedRoute>
+                  <CompareDocumentsPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/tools/structured-report"
+              element={
+                <ProtectedRoute>
+                  <StructuredReportPage />
                 </ProtectedRoute>
               }
             />

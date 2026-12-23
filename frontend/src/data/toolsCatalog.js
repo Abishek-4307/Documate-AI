@@ -417,6 +417,46 @@ export const TOOL_CATEGORIES = [
         popular: false,
         accent: "violet",
       },
+      {
+        id: "pdf-insights",
+        name: "Important Points & Insights",
+        description:
+          "Surface key takeaways, critical observations, risks, SWOT findings, and key metrics with page citations.",
+        icon: "Lightbulb",
+        route: "/tools/pdf-insights",
+        popular: false,
+        accent: "violet",
+      },
+      {
+        id: "action-items",
+        name: "Action Items & Deadlines",
+        description:
+          "Extract tasks, responsibilities, explicit/relative due dates, recurring obligations, and follow-up items.",
+        icon: "ListChecks",
+        route: "/tools/action-items",
+        popular: false,
+        accent: "violet",
+      },
+      {
+        id: "compare-pdfs",
+        name: "Compare Documents",
+        description:
+          "Compare two PDFs side by side for semantic, financial, date, entity, and structural differences.",
+        icon: "GitCompareArrows",
+        route: "/tools/compare-pdfs",
+        popular: false,
+        accent: "blue",
+      },
+      {
+        id: "structured-report",
+        name: "AI Structured Reports",
+        description:
+          "Generate customizable executive, financial, legal, or action reports and export to JSON, TXT, CSV, or PDF.",
+        icon: "ScrollText",
+        route: "/tools/structured-report",
+        popular: false,
+        accent: "violet",
+      },
     ],
   },
 ];
@@ -594,6 +634,7 @@ export const AI_FEATURES = [
     description:
       "Identify clauses, key entities, obligations, and structural insights automatically across your documents.",
     icon: "ScanSearch",
+    route: "/tools/extract-pdf-information",
   },
 ];
 

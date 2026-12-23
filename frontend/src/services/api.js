@@ -564,4 +564,58 @@ export async function classifyPdfDocument(documentId) {
   return response.data;
 }
 
+export async function extractPdfInsights(documentId) {
+  const response = await apiClient.post(
+    "/ai-intelligence/extract-insights",
+    { document_id: documentId },
+    { timeout: 120000 }
+  );
+  return response.data;
+}
+
+export async function extractPdfActionItems(documentId) {
+  const response = await apiClient.post(
+    "/ai-intelligence/extract-action-items",
+    { document_id: documentId },
+    { timeout: 120000 }
+  );
+  return response.data;
+}
+
+export async function comparePdfDocuments(documentAId, documentBId) {
+  const response = await apiClient.post(
+    "/ai-intelligence/compare-documents",
+    { document_a_id: documentAId, document_b_id: documentBId },
+    { timeout: 120000 }
+  );
+  return response.data;
+}
+
+export async function generatePdfReport(payload) {
+  const response = await apiClient.post(
+    "/ai-intelligence/generate-report",
+    payload,
+    { timeout: 120000 }
+  );
+  return response.data;
+}
+
+export async function exportPdfReport(report, exportFormat = "pdf") {
+  const response = await apiClient.post(
+    "/ai-intelligence/export-report",
+    { report, export_format: exportFormat },
+    { responseType: "blob", timeout: 60000 }
+  );
+  const disposition = response.headers?.["content-disposition"] || "";
+  const match = disposition.match(/filename="?([^";]+)"?/i);
+  const fallbackName = `${(report?.document?.filename || "document").replace(
+    /\.pdf$/i,
+    ""
+  )}_${String(report?.report_type || "report").toLowerCase()}_report.${exportFormat}`;
+  return {
+    blob: response.data,
+    filename: match?.[1] || fallbackName,
+  };
+}
+
 export default apiClient;

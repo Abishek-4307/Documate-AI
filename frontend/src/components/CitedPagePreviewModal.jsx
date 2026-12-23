@@ -144,7 +144,10 @@ export default function CitedPagePreviewModal({ citation, onClose }) {
             )}
 
             {!isLoading && previewError && (
-              <div className="flex max-w-sm items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
+              <div
+              role="alert"
+              className="flex max-w-sm items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800"
+            >
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>{previewError}</span>
               </div>

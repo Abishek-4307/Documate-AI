@@ -1,6 +1,6 @@
 """Authenticated API endpoints for Phase 12 AI Document Intelligence."""
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Response
 from sqlalchemy.orm import Session
 
 from app.api.dependencies import get_current_user
@@ -9,16 +9,26 @@ from app.models.user import User
 from app.schemas.ai_intelligence import (
     ClassifyDocumentRequest,
     ClassifyDocumentResponse,
+    CompareDocumentsRequest,
+    CompareDocumentsResponse,
+    ExportReportRequest,
+    ExtractActionItemsRequest,
+    ExtractActionItemsResponse,
     ExtractInformationRequest,
     ExtractInformationResponse,
+    ExtractInsightsRequest,
+    ExtractInsightsResponse,
     ExtractTablesRequest,
     ExtractTablesResponse,
+    GenerateReportRequest,
+    GenerateReportResponse,
     RecognizeEntitiesRequest,
     RecognizeEntitiesResponse,
     SummarizePdfRequest,
     SummarizePdfResponse,
 )
 from app.services.ai_intelligence_service import AiIntelligenceService
+from app.services.report_export_service import ReportExportService
 
 router = APIRouter(prefix="/ai-intelligence", tags=["AI Document Intelligence"])
 
@@ -91,3 +101,83 @@ async def classify_pdf_document(
 ) -> ClassifyDocumentResponse:
     """Classify a digital or scanned PDF into structured categories with confidence and page refs."""
     return await AiIntelligenceService(db).classify_document(payload, current_user)
+
+
+@router.post(
+    "/extract-insights",
+    response_model=ExtractInsightsResponse,
+    summary="Extract important points, observations, risks, SWOT, and key figures using BYOK AI",
+)
+async def extract_pdf_insights(
+    payload: ExtractInsightsRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> ExtractInsightsResponse:
+    """Analyze an owned digital or OCR PDF to surface prioritized insights and key figures."""
+    return await AiIntelligenceService(db).extract_insights(payload, current_user)
+
+
+@router.post(
+    "/extract-action-items",
+    response_model=ExtractActionItemsResponse,
+    summary="Extract action items, deadlines, responsibilities, and recurring tasks using BYOK AI",
+)
+async def extract_pdf_action_items(
+    payload: ExtractActionItemsRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> ExtractActionItemsResponse:
+    """Identify tasks, dates, owners, follow-ups, and recurring actions in an owned PDF."""
+    return await AiIntelligenceService(db).extract_action_items(payload, current_user)
+
+
+@router.post(
+    "/compare-documents",
+    response_model=CompareDocumentsResponse,
+    summary="Compare two owned PDFs semantically and deterministically using BYOK OpenAI credentials",
+)
+async def compare_pdf_documents(
+    payload: CompareDocumentsRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> CompareDocumentsResponse:
+    """Compare content, financials, dates, entities, and sections between Document A and Document B."""
+    return await AiIntelligenceService(db).compare_documents(payload, current_user)
+
+
+@router.post(
+    "/generate-report",
+    response_model=GenerateReportResponse,
+    summary="Generate a structured, customizable AI report for an owned PDF using BYOK credentials",
+)
+async def generate_pdf_report(
+    payload: GenerateReportRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> GenerateReportResponse:
+    """Analyze an owned digital or OCR PDF and return a customizable structured report."""
+    return await AiIntelligenceService(db).generate_report(payload, current_user)
+
+
+@router.post(
+    "/export-report",
+    summary="Export a generated AI report as sanitized JSON, TXT, CSV, or PDF",
+)
+async def export_pdf_report(
+    payload: ExportReportRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> Response:
+    """Validate document ownership and stream a sanitized JSON, TXT, CSV, or PDF download."""
+    AiIntelligenceService(db)._get_owned_pdf_or_404(payload.report.document.document_id, current_user)
+    content, media_type, safe_filename = ReportExportService.export_report(
+        payload.report, payload.export_format
+    )
+    return Response(
+        content=content,
+        media_type=media_type,
+        headers={
+            "Content-Disposition": f'attachment; filename="{safe_filename}"',
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
