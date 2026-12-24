@@ -4,6 +4,7 @@ from fastapi import APIRouter
 
 from app.api.v1.ai_chat import router as ai_chat_router
 from app.api.v1.ai_intelligence import router as ai_intelligence_router
+from app.api.v1.ai_translation import router as ai_translation_router
 from app.api.v1.auth import router as auth_router
 from app.api.v1.compression import router as compression_router
 from app.api.v1.conversion import router as conversion_router
@@ -28,3 +29,4 @@ api_v1_router.include_router(security_router)
 api_v1_router.include_router(ocr_router)
 api_v1_router.include_router(ai_chat_router)
 api_v1_router.include_router(ai_intelligence_router)
+api_v1_router.include_router(ai_translation_router)

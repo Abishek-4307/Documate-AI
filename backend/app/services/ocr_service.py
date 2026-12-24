@@ -64,11 +64,13 @@ LANGUAGE_LABELS: dict[str, str] = {
     "spa": "Spanish",
     "por": "Portuguese",
     "ita": "Italian",
+    "nld": "Dutch",
     "ara": "Arabic",
     "rus": "Russian",
     "jpn": "Japanese",
     "kor": "Korean",
     "chi_sim": "Chinese (Simplified)",
+    "chi_tra": "Chinese (Traditional)",
 }
 
 LANGUAGE_ALIASES: dict[str, str] = {
@@ -80,10 +82,13 @@ LANGUAGE_ALIASES: dict[str, str] = {
     "es": "spa",
     "pt": "por",
     "it": "ita",
+    "nl": "nld",
     "ar": "ara",
     "ru": "rus",
     "ja": "jpn",
     "ko": "kor",
+    "zh-cn": "chi_sim",
+    "zh-tw": "chi_tra",
 }
 
 PLANNED_LANGUAGE_CODES = ("eng", "hin", "tam", "fra", "deu", "spa")

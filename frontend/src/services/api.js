@@ -618,4 +618,27 @@ export async function exportPdfReport(report, exportFormat = "pdf") {
   };
 }
 
+export async function getTranslationLanguages() {
+  const response = await apiClient.get("/ai-translation/languages", {
+    timeout: 30000,
+  });
+  return response.data;
+}
+
+export async function translatePdf(payload) {
+  const response = await apiClient.post("/ai-translation/translate", payload, {
+    timeout: 120000,
+  });
+  return response.data;
+}
+
+export async function generateTranslatedPdf(payload) {
+  const response = await apiClient.post(
+    "/ai-translation/generate-pdf",
+    payload,
+    { timeout: 120000 }
+  );
+  return response.data;
+}
+
 export default apiClient;
