@@ -55,7 +55,7 @@ export const MAX_GLOSSARY_TERM_CHARS = 120;
 export const MAX_CUSTOM_INSTRUCTIONS_CHARS = 500;
 
 const FORBIDDEN_BOUNDARY_REGEX =
-  /<\/?(?:document_page|document_sample|user_glossary|custom_instructions|previous_context_readonly)\b/i;
+  /<\/?(?:document_page|document_sample|user_glossary|custom_instructions|previous_context_readonly|document_source|map_digest|previous_segment_context|cross_document_digest)\b/i;
 
 function normalizeTerm(raw) {
   return String(raw || "").normalize("NFC").trim();

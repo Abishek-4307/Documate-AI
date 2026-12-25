@@ -457,6 +457,46 @@ export const TOOL_CATEGORIES = [
         popular: false,
         accent: "violet",
       },
+      {
+        id: "translate-pdf",
+        name: "AI PDF Translation",
+        description:
+          "Translate PDFs across 15 languages with side-by-side Unicode/RTL viewing and bilingual PDF export.",
+        icon: "Languages",
+        route: "/tools/translate-pdf",
+        popular: true,
+        accent: "blue",
+      },
+      {
+        id: "contextual-analysis",
+        name: "Contextual & Thematic Analysis",
+        description:
+          "Analyze document purpose, main/secondary themes, tone, assumptions, gaps, and rhetorical framing.",
+        icon: "BrainCircuit",
+        route: "/tools/contextual-analysis",
+        popular: false,
+        accent: "violet",
+      },
+      {
+        id: "cross-language-analysis",
+        name: "Cross-language Analysis",
+        description:
+          "Compare 2–5 multilingual PDFs for shared themes, contradictions, terminology shifts, and conclusions.",
+        icon: "GitCompareArrows",
+        route: "/tools/cross-language-analysis",
+        popular: false,
+        accent: "blue",
+      },
+      {
+        id: "translation-history",
+        name: "Translation History",
+        description:
+          "Review saved translations and analyses, filter by document, or manage history recording preferences.",
+        icon: "ScrollText",
+        route: "/tools/translation-history",
+        popular: false,
+        accent: "violet",
+      },
     ],
   },
 ];
@@ -627,6 +667,7 @@ export const AI_FEATURES = [
     description:
       "Translate entire PDFs across languages while keeping headings, tables, and document intent intact.",
     icon: "Languages",
+    route: "/tools/translate-pdf",
   },
   {
     id: "ai-document-analysis",

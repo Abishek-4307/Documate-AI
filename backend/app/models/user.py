@@ -87,4 +87,17 @@ class User(Base):
         cascade="all, delete-orphan",
         passive_deletes=True,
     )
+    translation_history_preference = relationship(
+        "TranslationHistoryPreference",
+        back_populates="owner",
+        uselist=False,
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+    translation_history_records = relationship(
+        "TranslationHistoryRecord",
+        back_populates="owner",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
 

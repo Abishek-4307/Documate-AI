@@ -48,6 +48,10 @@ from app.services.ai_provider import (
     AIProviderUnavailableError,
     BaseAIProvider,
 )
+from app.services.ai_translation_history_service import (
+    AiTranslationHistoryService,
+    _map_status,
+)
 from app.services.ocr_service import OcrService
 from app.services.pdf_chunking_service import normalize_extracted_text, split_text_with_overlap
 from app.services.pdf_organization_service import resolve_page_selection
@@ -303,7 +307,7 @@ def _confidence_band(score: float) -> ConfidenceBand:
 def _escape_boundary_tags(text: str) -> str:
     """Prevent user/PDF text from closing XML-like prompt wrapper boundaries."""
     return re.sub(
-        r"(</?(?:document_page|document_sample|user_glossary|custom_instructions|previous_context_readonly)\b)",
+        r"(</?(?:document_page|document_sample|user_glossary|custom_instructions|previous_context_readonly|document_source|map_digest|previous_segment_context|cross_document_digest)\b)",
         lambda m: "&lt;" + m.group(1)[1:],
         text,
         flags=re.IGNORECASE,
@@ -1148,51 +1152,79 @@ class AiTranslationService:
         ai_chat_rate_limiter.check_and_record(f"ai:{current_user.id}")
 
         effective_ocr_lang = self._determine_effective_ocr_language(payload)
-        extracted_pages, digital_count, ocr_count, empty_count = self._extract_selected_pages(
-            document=document,
-            selected_pages=selected_pages,
-            ocr_language=effective_ocr_lang,
-        )
+        history_svc = AiTranslationHistoryService(self.db)
+        settings_snapshot = {
+            "tone": payload.tone,
+            "page_range": payload.page_range,
+            "ocr_language": effective_ocr_lang,
+            "glossary_count": len(payload.glossary),
+            "has_custom_instructions": bool(payload.custom_instructions),
+        }
 
+        source_info: SourceLanguageInfo | None = None
         target_summary = _language_summary(payload.target_language)
 
         try:
-            source_info = await self._detect_source_language(
-                provider=provider,
-                extracted_pages=extracted_pages,
-                explicit_source=payload.source_language,
+            extracted_pages, digital_count, ocr_count, empty_count = self._extract_selected_pages(
+                document=document,
+                selected_pages=selected_pages,
+                ocr_language=effective_ocr_lang,
             )
 
-            batches, total_batches, partial_due_to_budget = _build_translation_batches(
-                extracted_pages
-            )
-
-            segment_results: dict[tuple[int, int], dict] = {}
-            global_warnings: list[str] = []
-            model_used = provider.llm_model
-            rolling_context = ""
-
-            for batch in batches:
-                batch_mapped, batch_warnings, batch_model = await self._translate_batch(
+            try:
+                source_info = await self._detect_source_language(
                     provider=provider,
-                    batch=batch,
-                    source_info=source_info,
-                    target_summary=target_summary,
-                    payload=payload,
-                    rolling_context=rolling_context,
+                    extracted_pages=extracted_pages,
+                    explicit_source=payload.source_language,
                 )
-                model_used = batch_model
-                global_warnings.extend(batch_warnings)
-                segment_results.update(batch_mapped)
 
-                # Update compact rolling continuity snippet from last segment in batch
-                last_seg = batch[-1]
-                last_raw = batch_mapped.get((last_seg.page_number, last_seg.segment_index), {})
-                last_trans = str(last_raw.get("translated_text") or "").strip()
-                if last_trans:
-                    rolling_context = last_trans[-MAX_ROLLING_CONTEXT_CHARS:]
-        except AIProviderError as exc:
-            raise exc.to_http_exception() from exc
+                batches, total_batches, partial_due_to_budget = _build_translation_batches(
+                    extracted_pages
+                )
+
+                segment_results: dict[tuple[int, int], dict] = {}
+                global_warnings: list[str] = []
+                model_used = provider.llm_model
+                rolling_context = ""
+
+                for batch in batches:
+                    batch_mapped, batch_warnings, batch_model = await self._translate_batch(
+                        provider=provider,
+                        batch=batch,
+                        source_info=source_info,
+                        target_summary=target_summary,
+                        payload=payload,
+                        rolling_context=rolling_context,
+                    )
+                    model_used = batch_model
+                    global_warnings.extend(batch_warnings)
+                    segment_results.update(batch_mapped)
+
+                    # Update compact rolling continuity snippet from last segment in batch
+                    last_seg = batch[-1]
+                    last_raw = batch_mapped.get((last_seg.page_number, last_seg.segment_index), {})
+                    last_trans = str(last_raw.get("translated_text") or "").strip()
+                    if last_trans:
+                        rolling_context = last_trans[-MAX_ROLLING_CONTEXT_CHARS:]
+            except AIProviderError as exc:
+                raise exc.to_http_exception() from exc
+        except HTTPException as exc:
+            history_svc.record_operation(
+                user_id=current_user.id,
+                operation_type="translation",
+                status_value="failed",
+                document_id=document.id,
+                source_filename=document.original_filename,
+                source_language=(
+                    source_info.detected_primary_language.code
+                    if source_info and source_info.detected_primary_language
+                    else payload.source_language
+                ),
+                target_language=target_summary.code,
+                settings_payload=settings_snapshot,
+                error_message=str(exc.detail),
+            )
+            raise
 
         if partial_due_to_budget:
             global_warnings.append(
@@ -1481,7 +1513,7 @@ class AiTranslationService:
             completeness_status,
         )
 
-        return TranslatePdfResponse(
+        response = TranslatePdfResponse(
             document_id=document.id,
             document_filename=document.original_filename,
             source_language=source_info,
@@ -1510,3 +1542,20 @@ class AiTranslationService:
                 prompt_injection_guards_applied=True,
             ),
         )
+        history_svc.record_operation(
+            user_id=current_user.id,
+            operation_type="translation",
+            status_value=_map_status(response.completeness_status),
+            document_id=document.id,
+            source_filename=document.original_filename,
+            source_language=(
+                source_info.detected_primary_language.code
+                if source_info.detected_primary_language
+                else payload.source_language
+            ),
+            target_language=target_summary.code,
+            model_used=model_used,
+            settings_payload=settings_snapshot,
+            result_payload=response.model_dump(mode="json"),
+        )
+        return response

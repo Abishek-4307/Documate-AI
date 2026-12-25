@@ -105,3 +105,62 @@ Phase 13 Tasks 1–3 implement the backend **AI PDF Translation Engine**, **Mult
 - **Glossary Format & Limits:** List of `{ "source_term": string, "target_term": string }` objects, max **50 terms** (`120` chars per term), NFC-normalized, case-insensitive duplicate source prevention, and Unicode-preserving input/display.
 - **Custom Instructions:** Optional guidance capped at **500 characters** (`MAX_CUSTOM_INSTRUCTIONS_CHARS = 500`), isolated inside `<custom_instructions>` boundaries; internal delimiter tags are rejected (`422`). Style guidance cannot override prompt-injection security or completeness safeguards.
 - **Built-in Safeguards vs UI Display Preferences:** Paragraph preservation, numbers/dates/currencies/identifiers, URL/email preservation, glossary verification, and prompt-injection guards remain **always active** on the backend. Frontend review preferences (`showUncertainPhrases`, `showUntranslatedSegments`) filter display panels cleanly in `SideBySideTranslationViewer` without claiming to alter backend translation fidelity.
+
+---
+
+## 7. Contextual and Thematic Document Analysis (Phase 13 Task 6)
+
+- **Endpoint:** `POST /api/v1/ai-translation/contextual-analysis`
+- **Authentication & BYOK:** Requires authenticated document owner (`DocumentRepository.get_by_id_for_user` -> `404` on inaccessible/cross-user documents), user-specific BYOK OpenAI key (`400` if missing), and enforces `ai_chat_rate_limiter` (`429`).
+- **Request Fields (`ContextualAnalysisRequest`):**
+  - `document_id` (UUID, required)
+  - `analysis_language` (string, default `"en"`, resolved via the 15-language canonical registry)
+  - `analysis_depth` (`"standard"` or `"detailed"`, default `"standard"`)
+  - `page_start` / `page_end` (optional 1-based page bounds)
+  - `ocr_language` (optional Tesseract/RapidOCR language code such as `"eng"`, `"hin"`, `"tam"`, `"eng+hin"`)
+- **Analysis Capabilities:** Produces structured JSON covering overall summary, `document_purpose` (intent, communication purpose, context type, explicit vs inferred `background_context`), `section_relationships`, `key_arguments`, `conclusions`, `main_themes` & `secondary_themes` (with subthemes, supporting evidence, original-language `supporting_quotations`, `theme_connections`, and `thematic_progression`), `tone_and_style` & `intended_audience` (only inferred when supported), `assumptions` (explicit vs implicit), `evidence_gaps`, `contradictions`, `unanswered_questions`, `ambiguous_statements`, `rhetorical_signals`, `uncertainty_indicators`, and strictly validated `page_references`.
+- **Multilingual, RTL, & OCR Handling:** Supports analysis output in any of the 15 canonical languages regardless of source document language while preserving original-language quotations in NFC logical order with script `direction` (`ltr`/`rtl`/`mixed`) metadata; falls back cleanly to OCR on scanned/image PDFs (`ocr_pages_count` reported) and exposes source-language detection uncertainty.
+- **Execution Budgets & Security Guards:**
+  - Maximum `40` analyzed pages per request (`MAX_CONTEXTUAL_ANALYSIS_PAGES = 40`): explicit requests spanning `> 40` pages are rejected (`422`); omitted page ranges on PDFs exceeding 40 pages automatically analyze pages `1–40` and mark `completeness_status = "partial"` with an explicit warning.
+  - Sequential map-reduce kicks in automatically when extracted text exceeds `9,000` characters (`MAX_CONTEXTUAL_BATCH_CHARS = 9000`), capped at `10` sequential batches (`MAX_CONTEXTUAL_BATCHES = 10`) preserving section and theme continuity across `<previous_segment_context>` and `<map_digest>`.
+  - PDF text is wrapped inside escaped `<document_page page="N">` passive boundaries to neutralize prompt injection; hallucinated out-of-range page citations are stripped with explicit warnings, and invalid AI JSON outputs return sanitized HTTP `503`.
+
+---
+
+## 8. Cross-language Document Analysis (Phase 13 Task 7)
+
+- **Endpoint:** `POST /api/v1/ai-translation/cross-language-analysis`
+- **Authentication, Ownership & BYOK:** Requires authenticated ownership across **every** selected document (`404` if any document belongs to another user or is missing), user-specific BYOK OpenAI key (`400` if unconfigured), and shared AI rate limiting (`429`). Original PDFs are never modified.
+- **Request Schema (`CrossLanguageAnalysisRequest`):**
+  - `document_ids`: `2` to `5` unique document UUIDs (`MIN_CROSS_LANGUAGE_DOCUMENTS = 2`, `MAX_CROSS_LANGUAGE_DOCUMENTS = 5`; duplicates rejected with `422`).
+  - `analysis_language`: optional canonical language or alias from the 15-language registry (default `"en"`).
+  - `analysis_depth`: `"standard"` (default) or `"detailed"`.
+  - `page_ranges`: optional per-document `{document_id: {page_start, page_end}}` map validated against `document_ids` and `<= 25` pages per document (`MAX_CROSS_DOC_PAGES_PER_DOC = 25`).
+  - `ocr_language`: optional OCR language specifier (`eng`, `hin`, `tam`, `eng+hin`, etc.).
+  - `custom_instructions`: optional comparative focus guidance up to `500` chars (`MAX_CUSTOM_INSTRUCTIONS_CHARS = 500`), rejecting prompt boundary markup (`422`).
+- **Response Structure (`CrossLanguageAnalysisResponse`):** Includes `metadata`, per-document `documents` telemetry (source language, extraction quality, RTL/mixed-direction flags, language-uncertainty notes), `detected_source_languages`, `extraction_quality_summary`, `overall_summary`, `shared_themes`, `unique_themes`, `similarities`, `differences` (categorized across `factual_claim`, `recommendation`, `conclusion`, `scope_emphasis`, `terminology`, `general`), `agreements`, `disagreements`, `potential_contradictions` (paired verbatim source quotes distinguishing `direct_contradiction` vs `scope_difference`/`context_difference`/`uncertain_tension`), `terminology_differences`, `missing_information`, `document_conclusions`, `combined_conclusions`, `supporting_quotations` (with optional glosses & script direction), validated `page_references`, `confidence_indicators`, `uncertainty_indicators`, `completeness_status`, and `processing_warnings`.
+- **Long-Document Budgets & Processing Behavior:**
+  - Direct cross-document comparison runs when combined extracted text is `<= 14,000` characters (`MAX_CROSS_DOC_DIRECT_CHARS`) and `<= 16` non-empty pages (`MAX_CROSS_DOC_DIRECT_PAGES`).
+  - Larger collections automatically switch to bounded sequential per-document map-reduce (`<= 3` batches per document, `<= 10` total batches per request, `25` pages max per document) with explicit `partial` warnings whenever any document or segment exceeds budgets.
+- **Error Handling & Known Limitations:**
+  - Unreadable, blank, or encrypted PDFs reject cleanly (`400`) before LLM synthesis; unrecognized document IDs or out-of-range page citations returned by the AI model are stripped with warnings and `completeness_status = "partial"`; malformed AI JSON returns sanitized HTTP `503`.
+  - Non-English scanned PDFs depend on host Tesseract `.traineddata` packs (`eng` RapidOCR built-in), and omitted page ranges on PDFs exceeding `25` pages analyze only the first `25` pages per document cleanly.
+
+---
+
+## 9. Translation History & Preferences (Phase 13 Task 8)
+
+- **History & Preference Endpoints:**
+  - `GET /api/v1/ai-translation/history/preferences` — Returns `{ history_enabled, retention_note, updated_at }` (default enabled = `true`).
+  - `PUT /api/v1/ai-translation/history/preferences` — Enables or disables **future** history recording (`{ history_enabled: bool }`) without automatically deleting existing records.
+  - `GET /api/v1/ai-translation/history` — Returns bounded summary items (`page`, `page_size` up to `50`, `operation_type`, `document_id`, `sort_order=desc|asc`).
+  - `GET /api/v1/ai-translation/history/{history_id}` — Restores full saved `result` without rerunning AI calls and validates live document ownership/availability.
+  - `DELETE /api/v1/ai-translation/history/{history_id}` & `DELETE /api/v1/ai-translation/history` — Delete one record or clear all owned history records without deleting PDFs in `/documents`.
+- **Database Model & Migration (`20261225_0005`):**
+  - `translation_history_preferences`: per-user unique opt-in/out flag (`history_enabled`) cascading on user deletion.
+  - `translation_history_records`: tracks `operation_type` (`translation`, `translated_pdf`, `contextual_analysis`, `cross_language_analysis`), `document_id` / `translated_document_id` (`ondelete="SET NULL"`), multi-doc `document_ids` JSON array, language metadata, sanitized `settings_payload`, bounded `result_payload` (`<= 1.5 MB`), `status` (`completed`, `partial`, `failed`), and sanitized `error_message`.
+  - Pending Alembic migration `backend/alembic/versions/20261225_0005_create_translation_history_tables.py` (`down_revision = "20261219_0004"`) must be approved and applied before persisting history against live PostgreSQL.
+- **Privacy, Retention & Stale-Link Handling:**
+  - Never stores BYOK API keys, passwords, raw custom instruction text, or cross-user access failures (`404`/`401`). Secret-like patterns in error summaries are redacted cleanly.
+  - Disabling history never disables translation or analysis functionality; existing saved records remain accessible until explicitly deleted.
+  - Deleting a source PDF or generated translated PDF preserves the saved history entry while clearing stale links (`source_document_available = false`, `translated_document_available = false`, `download_url = null`, and explicit `availability_warnings`).

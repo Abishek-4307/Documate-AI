@@ -33,6 +33,7 @@ from app.services.ai_translation_service import (
     _inspect_unicode_and_direction,
     normalize_multilingual_text,
 )
+from app.services.ai_translation_history_service import AiTranslationHistoryService
 from app.services.pdf_organization_service import derive_output_name, sanitize_output_filename
 from app.services.storage_service import LocalDocumentStorage
 
@@ -629,9 +630,7 @@ class TranslatedPdfService:
     ) -> GenerateTranslatedPdfResponse:
         """Render, validate, and store a translated/bilingual PDF belonging to current_user."""
         source_doc, _ = self._validate_source_document(payload, current_user)
-        catalog = _discover_host_fonts()
-        layout_notes = self._validate_font_support_for_payload(payload=payload, catalog=catalog)
-
+        history_svc = AiTranslationHistoryService(self.db)
         tr = payload.translation
         source_label = (
             tr.source_language.detected_primary_language.english_name
@@ -642,31 +641,59 @@ class TranslatedPdfService:
                 else "Auto-detected"
             )
         )
-
-        target_slug = re.sub(r"[^a-zA-Z0-9_-]+", "_", tr.target_language.code.lower()).strip("_") or "translated"
-        suffix = (
-            f"bilingual_{target_slug}"
-            if payload.output_format == "bilingual"
-            else f"translated_{target_slug}"
+        src_code = (
+            tr.source_language.detected_primary_language.code
+            if tr.source_language.detected_primary_language is not None
+            else None
         )
-        default_name = derive_output_name(source_doc.original_filename, suffix)
-        safe_filename = sanitize_output_filename(payload.output_filename, default_name)
+        settings_snapshot = {
+            "output_format": payload.output_format,
+            "page_size": payload.page_size,
+            "font_size": payload.font_size,
+            "output_filename": payload.output_filename,
+        }
 
-        generated_at_iso = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-        css = self._build_css(catalog=catalog, base_pt=FONT_PT_SIZES[payload.font_size])
-        html_source = self._build_html(
-            payload=payload,
-            source_label=source_label,
-            generated_at_iso=generated_at_iso,
-            css=css,
-        )
+        try:
+            catalog = _discover_host_fonts()
+            layout_notes = self._validate_font_support_for_payload(payload=payload, catalog=catalog)
 
-        pdf_bytes, generated_pages_count, fonts_used = self._render_pdf_bytes(
-            html_source=html_source,
-            catalog=catalog,
-            page_size=payload.page_size,
-            source_filename=source_doc.original_filename,
-        )
+            target_slug = re.sub(r"[^a-zA-Z0-9_-]+", "_", tr.target_language.code.lower()).strip("_") or "translated"
+            suffix = (
+                f"bilingual_{target_slug}"
+                if payload.output_format == "bilingual"
+                else f"translated_{target_slug}"
+            )
+            default_name = derive_output_name(source_doc.original_filename, suffix)
+            safe_filename = sanitize_output_filename(payload.output_filename, default_name)
+
+            generated_at_iso = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+            css = self._build_css(catalog=catalog, base_pt=FONT_PT_SIZES[payload.font_size])
+            html_source = self._build_html(
+                payload=payload,
+                source_label=source_label,
+                generated_at_iso=generated_at_iso,
+                css=css,
+            )
+
+            pdf_bytes, generated_pages_count, fonts_used = self._render_pdf_bytes(
+                html_source=html_source,
+                catalog=catalog,
+                page_size=payload.page_size,
+                source_filename=source_doc.original_filename,
+            )
+        except HTTPException as exc:
+            history_svc.record_operation(
+                user_id=current_user.id,
+                operation_type="translated_pdf",
+                status_value="failed",
+                document_id=source_doc.id,
+                source_filename=source_doc.original_filename,
+                source_language=src_code,
+                target_language=tr.target_language.code,
+                settings_payload=settings_snapshot,
+                error_message=str(exc.detail),
+            )
+            raise
 
         new_doc_id = uuid.uuid4()
         stored_filename, relative_path = self.storage.save_pdf(
@@ -708,7 +735,7 @@ class TranslatedPdfService:
         )
 
         ordered_source_pages = sorted(p.page_number for p in tr.pages)
-        return GenerateTranslatedPdfResponse(
+        response = GenerateTranslatedPdfResponse(
             document=DocumentResponse.model_validate(saved_doc),
             source_document_id=source_doc.id,
             source_filename=source_doc.original_filename,
@@ -722,3 +749,17 @@ class TranslatedPdfService:
             fonts_used=fonts_used,
             layout_notes=layout_notes,
         )
+        history_svc.record_operation(
+            user_id=current_user.id,
+            operation_type="translated_pdf",
+            status_value="completed",
+            document_id=source_doc.id,
+            translated_document_id=saved_doc.id,
+            source_filename=source_doc.original_filename,
+            source_language=src_code,
+            target_language=tr.target_language.code,
+            model_used=tr.model_used,
+            settings_payload=settings_snapshot,
+            result_payload=response.model_dump(mode="json"),
+        )
+        return response

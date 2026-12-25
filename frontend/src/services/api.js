@@ -641,4 +641,70 @@ export async function generateTranslatedPdf(payload) {
   return response.data;
 }
 
+export async function analyzePdfContextually(payload) {
+  const response = await apiClient.post(
+    "/ai-translation/contextual-analysis",
+    payload,
+    { timeout: 120000 }
+  );
+  return response.data;
+}
+
+export async function analyzeCrossLanguageDocuments(payload) {
+  const response = await apiClient.post(
+    "/ai-translation/cross-language-analysis",
+    payload,
+    { timeout: 180000 }
+  );
+  return response.data;
+}
+
+export async function getTranslationHistoryPreferences() {
+  const response = await apiClient.get("/ai-translation/history/preferences");
+  return response.data;
+}
+
+export async function updateTranslationHistoryPreferences(historyEnabled) {
+  const response = await apiClient.put("/ai-translation/history/preferences", {
+    history_enabled: Boolean(historyEnabled),
+  });
+  return response.data;
+}
+
+export async function listTranslationHistory({
+  page = 1,
+  pageSize = 20,
+  operationType,
+  documentId,
+  sortOrder = "desc",
+} = {}) {
+  const params = {
+    page,
+    page_size: pageSize,
+    sort_order: sortOrder,
+  };
+  if (operationType) params.operation_type = operationType;
+  if (documentId) params.document_id = documentId;
+
+  const response = await apiClient.get("/ai-translation/history", { params });
+  return response.data;
+}
+
+export async function getTranslationHistoryDetail(historyId) {
+  const response = await apiClient.get(`/ai-translation/history/${historyId}`);
+  return response.data;
+}
+
+export async function deleteTranslationHistoryItem(historyId) {
+  const response = await apiClient.delete(
+    `/ai-translation/history/${historyId}`
+  );
+  return response.data;
+}
+
+export async function clearTranslationHistory() {
+  const response = await apiClient.delete("/ai-translation/history");
+  return response.data;
+}
+
 export default apiClient;

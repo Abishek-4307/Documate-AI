@@ -7,6 +7,10 @@ from app.models.ai_chat import (
     DocumentIndexStatus,
     UserAiConfig,
 )
+from app.models.ai_translation_history import (
+    TranslationHistoryPreference,
+    TranslationHistoryRecord,
+)
 from app.models.document import Document
 from app.models.user import User
 
@@ -16,6 +20,8 @@ __all__ = [
     "Document",
     "DocumentChunk",
     "DocumentIndexStatus",
+    "TranslationHistoryPreference",
+    "TranslationHistoryRecord",
     "User",
     "UserAiConfig",
 ]

@@ -39,6 +39,7 @@ import SearchablePdfPage from "./pages/SearchablePdfPage";
 import SignPdfPage from "./pages/SignPdfPage";
 import SplitPdfPage from "./pages/SplitPdfPage";
 import StructuredReportPage from "./pages/StructuredReportPage";
+import TranslatePdfPage from "./pages/TranslatePdfPage";
 import UnlockPdfPage from "./pages/UnlockPdfPage";
 import UploadPdfPage from "./pages/UploadPdfPage";
 import VerifySignaturesPage from "./pages/VerifySignaturesPage";
@@ -281,6 +282,41 @@ export default function App() {
               element={
                 <ProtectedRoute>
                   <StructuredReportPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/tools/translate-pdf"
+              element={
+                <ProtectedRoute>
+                  <TranslatePdfPage key="translate-tab" initialTab="translate" />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/tools/contextual-analysis"
+              element={
+                <ProtectedRoute>
+                  <TranslatePdfPage key="contextual-tab" initialTab="contextual" />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/tools/cross-language-analysis"
+              element={
+                <ProtectedRoute>
+                  <TranslatePdfPage
+                    key="cross-language-tab"
+                    initialTab="cross_language"
+                  />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/tools/translation-history"
+              element={
+                <ProtectedRoute>
+                  <TranslatePdfPage key="history-tab" initialTab="history" />
                 </ProtectedRoute>
               }
             />
