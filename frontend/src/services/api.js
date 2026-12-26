@@ -324,6 +324,285 @@ export async function applyPdfEdits(payload) {
   return response.data;
 }
 
+export async function getEditingFonts() {
+  const response = await apiClient.get("/editing/fonts", {
+    timeout: 15000,
+  });
+  return response.data;
+}
+
+export async function getDocumentPdfBytes(documentId) {
+  const response = await apiClient.get(`/documents/${documentId}/download`, {
+    responseType: "arraybuffer",
+    timeout: 60000,
+  });
+  return response.data;
+}
+
+export async function getEditingPageText(
+  documentId,
+  { pageNumber = 1, includeChars = false } = {}
+) {
+  const response = await apiClient.get(
+    `/editing/documents/${documentId}/pages/${pageNumber}/text`,
+    {
+      params: { include_chars: includeChars },
+      timeout: 30000,
+    }
+  );
+  return response.data;
+}
+
+export async function resolveEditingTextTarget(documentId, selector) {
+  const response = await apiClient.post(
+    `/editing/documents/${documentId}/text/resolve`,
+    selector,
+    { timeout: 30000 }
+  );
+  return response.data;
+}
+
+export async function replaceExistingPdfText(documentId, payload) {
+  const response = await apiClient.post(
+    `/editing/documents/${documentId}/text/replace`,
+    payload,
+    { timeout: 60000 }
+  );
+  return response.data;
+}
+
+export async function getEditingPageImages(documentId, { pageNumber = 1 } = {}) {
+  const response = await apiClient.get(
+    `/editing/documents/${documentId}/pages/${pageNumber}/images`,
+    { timeout: 30000 }
+  );
+  return response.data;
+}
+
+export async function getEditingImagePreviewBlob(documentId, pageNumber, imageId) {
+  const response = await apiClient.get(
+    `/editing/documents/${documentId}/pages/${pageNumber}/images/${encodeURIComponent(
+      imageId
+    )}/content`,
+    {
+      responseType: "blob",
+      timeout: 30000,
+    }
+  );
+  return response.data;
+}
+
+export async function resolveEditingImageTarget(documentId, selector) {
+  const response = await apiClient.post(
+    `/editing/documents/${documentId}/images/resolve`,
+    selector,
+    { timeout: 30000 }
+  );
+  return response.data;
+}
+
+export async function addPdfImage(
+  documentId,
+  {
+    file,
+    pageNumber = 1,
+    x = 0.1,
+    y = 0.1,
+    width = 0.3,
+    height = 0.25,
+    opacity = 1.0,
+    rotation = 0.0,
+    keepAspectRatio = true,
+    outputFilename = "",
+  }
+) {
+  const formData = new FormData();
+  formData.append("file", file);
+  formData.append("page_number", String(pageNumber));
+  formData.append("x", String(x));
+  formData.append("y", String(y));
+  formData.append("width", String(width));
+  formData.append("height", String(height));
+  formData.append("opacity", String(opacity));
+  formData.append("rotation", String(rotation));
+  formData.append("keep_aspect_ratio", keepAspectRatio ? "true" : "false");
+  if (outputFilename && outputFilename.trim()) {
+    formData.append("output_filename", outputFilename.trim());
+  }
+
+  const response = await apiClient.post(
+    `/editing/documents/${documentId}/images/add`,
+    formData,
+    {
+      headers: { "Content-Type": undefined },
+      timeout: 60000,
+    }
+  );
+  return response.data;
+}
+
+export async function movePdfImage(documentId, payload) {
+  const response = await apiClient.post(
+    `/editing/documents/${documentId}/images/move`,
+    payload,
+    { timeout: 60000 }
+  );
+  return response.data;
+}
+
+export async function resizePdfImage(documentId, payload) {
+  const response = await apiClient.post(
+    `/editing/documents/${documentId}/images/resize`,
+    payload,
+    { timeout: 60000 }
+  );
+  return response.data;
+}
+
+export async function cropPdfImage(documentId, payload) {
+  const response = await apiClient.post(
+    `/editing/documents/${documentId}/images/crop`,
+    payload,
+    { timeout: 60000 }
+  );
+  return response.data;
+}
+
+export async function rotatePdfImage(documentId, payload) {
+  const response = await apiClient.post(
+    `/editing/documents/${documentId}/images/rotate`,
+    payload,
+    { timeout: 60000 }
+  );
+  return response.data;
+}
+
+export async function replacePdfImage(
+  documentId,
+  {
+    file,
+    selector,
+    replaceAllShared = false,
+    keepAspectRatio = true,
+    outputFilename = "",
+  }
+) {
+  const formData = new FormData();
+  formData.append("file", file);
+  formData.append("selector_json", JSON.stringify(selector));
+  formData.append("replace_all_shared", replaceAllShared ? "true" : "false");
+  formData.append("keep_aspect_ratio", keepAspectRatio ? "true" : "false");
+  if (outputFilename && outputFilename.trim()) {
+    formData.append("output_filename", outputFilename.trim());
+  }
+
+  const response = await apiClient.post(
+    `/editing/documents/${documentId}/images/replace`,
+    formData,
+    {
+      headers: { "Content-Type": undefined },
+      timeout: 60000,
+    }
+  );
+  return response.data;
+}
+
+export async function deletePdfImage(documentId, payload) {
+  const response = await apiClient.post(
+    `/editing/documents/${documentId}/images/delete`,
+    payload,
+    { timeout: 60000 }
+  );
+  return response.data;
+}
+
+export async function getPageManagementInfo(documentId) {
+  const response = await apiClient.get(
+    `/editing/documents/${documentId}/pages/info`,
+    { timeout: 30000 }
+  );
+  return response.data;
+}
+
+export async function insertBlankPdfPages(documentId, payload) {
+  const response = await apiClient.post(
+    `/editing/documents/${documentId}/pages/insert-blank`,
+    payload,
+    { timeout: 60000 }
+  );
+  return response.data;
+}
+
+export async function insertPagesFromAnotherPdf(documentId, payload) {
+  const response = await apiClient.post(
+    `/editing/documents/${documentId}/pages/insert-from-pdf`,
+    payload,
+    { timeout: 60000 }
+  );
+  return response.data;
+}
+
+export async function deleteManagedPdfPages(documentId, payload) {
+  const response = await apiClient.post(
+    `/editing/documents/${documentId}/pages/delete`,
+    payload,
+    { timeout: 60000 }
+  );
+  return response.data;
+}
+
+export async function reorderManagedPdfPages(documentId, payload) {
+  const response = await apiClient.post(
+    `/editing/documents/${documentId}/pages/reorder`,
+    payload,
+    { timeout: 60000 }
+  );
+  return response.data;
+}
+
+export async function rotateManagedPdfPages(documentId, payload) {
+  const response = await apiClient.post(
+    `/editing/documents/${documentId}/pages/rotate`,
+    payload,
+    { timeout: 60000 }
+  );
+  return response.data;
+}
+
+export async function duplicateManagedPdfPages(documentId, payload) {
+  const response = await apiClient.post(
+    `/editing/documents/${documentId}/pages/duplicate`,
+    payload,
+    { timeout: 60000 }
+  );
+  return response.data;
+}
+
+export async function extractManagedPdfPages(documentId, payload) {
+  const response = await apiClient.post(
+    `/editing/documents/${documentId}/pages/extract`,
+    payload,
+    { timeout: 60000 }
+  );
+  return response.data;
+}
+
+export async function splitManagedPdfDocument(documentId, payload) {
+  const response = await apiClient.post(
+    `/editing/documents/${documentId}/pages/split`,
+    payload,
+    { timeout: 120000 }
+  );
+  return response.data;
+}
+
+export async function mergeManagedPdfDocuments(payload) {
+  const response = await apiClient.post(`/editing/pages/merge`, payload, {
+    timeout: 120000,
+  });
+  return response.data;
+}
+
 export async function protectPdf(payload) {
   const response = await apiClient.post("/security/protect", payload, {
     timeout: 60000,

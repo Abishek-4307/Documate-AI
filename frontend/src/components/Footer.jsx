@@ -56,11 +56,6 @@ export default function Footer() {
                   AI Features
                 </Link>
               </li>
-              <li>
-                <Link to="/#pricing" className="hover:text-blue-600">
-                  Pricing
-                </Link>
-              </li>
             </ul>
           </div>
 

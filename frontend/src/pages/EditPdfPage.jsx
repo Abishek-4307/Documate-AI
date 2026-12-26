@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
+  Bold,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -10,7 +11,10 @@ import {
   FilePenLine,
   FolderOpen,
   Highlighter,
+  Image as ImageIcon,
   Info,
+  Italic,
+  Layers,
   Loader2,
   Maximize2,
   Minus,
@@ -22,21 +26,37 @@ import {
   SquarePen,
   Trash2,
   Type,
+  Underline,
   Undo2,
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
 import Button from "../components/Button";
 import DocumentSelector from "../components/DocumentSelector";
+import ExistingTextEditPanel from "../components/ExistingTextEditPanel";
+import ImageEditPanel from "../components/ImageEditPanel";
 import PageHeader from "../components/PageHeader";
+import PageManagementWorkspace from "../components/PageManagementWorkspace";
 import PdfEditorCanvas from "../components/PdfEditorCanvas";
+import PdfJsPageRenderer from "../components/PdfJsPageRenderer";
+import * as apiService from "../services/api";
 import {
   applyPdfEdits,
   downloadDocument,
   getEditingDocumentMetadata,
   getEditingPagePreview,
 } from "../services/api";
-import { buildApplyEditsPayload, MAX_OPERATIONS } from "../utils/editorGeometry";
+import {
+  buildApplyEditsPayload,
+  DEFAULT_FONT_FAMILY,
+  FONT_FAMILY_OPTIONS,
+  MAX_OPERATIONS,
+} from "../utils/editorGeometry";
+import {
+  buildInitialFormattingFromTarget,
+  buildReplaceTextRequestPayload,
+  flattenExtractedSpans,
+} from "../utils/textSelectionGeometry";
 import { formatFileSize } from "../utils/fileValidation";
 
 const EDITOR_TOOLS = [
@@ -52,7 +72,12 @@ const EDITOR_TOOLS = [
 
 const INITIAL_STYLE = {
   text: "Annotation text",
+  fontFamily: DEFAULT_FONT_FAMILY,
   fontSize: 16,
+  bold: false,
+  italic: false,
+  underline: false,
+  lineSpacing: 1.25,
   color: "#1e293b",
   highlightColor: "#fde047",
   fillColor: "#dbeafe",
@@ -74,8 +99,76 @@ export default function EditPdfPage() {
 
   const [activePage, setActivePage] = useState(1);
   const [zoom, setZoom] = useState(1.0);
+  const [editorMode, setEditorMode] = useState("overlay"); // "overlay" | "existing_text"
   const [activeTool, setActiveTool] = useState("text");
   const [toolStyle, setToolStyle] = useState(INITIAL_STYLE);
+  const [fontOptions, setFontOptions] = useState(FONT_FAMILY_OPTIONS);
+  const [fontCapabilities, setFontCapabilities] = useState(null);
+  const [usePdfJsPreview, setUsePdfJsPreview] = useState(false);
+  const [pdfJsBytes, setPdfJsBytes] = useState(null);
+  const [isLoadingPdfJsBytes, setIsLoadingPdfJsBytes] = useState(false);
+  const [pdfJsLoadError, setPdfJsLoadError] = useState("");
+
+  // Step 3: Genuine Existing-Text Extraction, Selection, Resolution & Replacement state
+  const [pageText, setPageText] = useState(null);
+  const [isLoadingPageText, setIsLoadingPageText] = useState(false);
+  const [pageTextError, setPageTextError] = useState("");
+  const [selectedSpanIds, setSelectedSpanIds] = useState([]);
+  const [selectionBox, setSelectionBox] = useState(null);
+  const [isResolvingTarget, setIsResolvingTarget] = useState(false);
+  const [resolutionError, setResolutionError] = useState("");
+  const [resolvedTarget, setResolvedTarget] = useState(null);
+  const [existingReplacementText, setExistingReplacementText] = useState("");
+  const [existingFormatting, setExistingFormatting] = useState(null);
+  const [existingInitialFormatting, setExistingInitialFormatting] = useState(null);
+  const [showClientPreview, setShowClientPreview] = useState(true);
+  const [allowMarginExpansion, setAllowMarginExpansion] = useState(true);
+  const [existingOutputFilename, setExistingOutputFilename] = useState("");
+  const [isReplacingText, setIsReplacingText] = useState(false);
+  const [replaceError, setReplaceError] = useState("");
+  const [replaceResult, setReplaceResult] = useState(null);
+  const [isDownloadingReplaced, setIsDownloadingReplaced] = useState(false);
+
+  const pageTextCacheRef = useRef({});
+  const pdfBytesDocIdRef = useRef(null);
+  const textFetchSeqRef = useRef(0);
+  const resolveSeqRef = useRef(0);
+
+  // Step 4: Advanced PDF Image Editing state
+  const [pageImages, setPageImages] = useState(null);
+  const [isLoadingImages, setIsLoadingImages] = useState(false);
+  const [pageImagesError, setPageImagesError] = useState("");
+  const [selectedImage, setSelectedImage] = useState(null);
+  const [imagePreviewUrl, setImagePreviewUrl] = useState("");
+  const [isLoadingImagePreview, setIsLoadingImagePreview] = useState(false);
+  const [cropPreviewBox, setCropPreviewBox] = useState(null);
+  const [isMutatingImage, setIsMutatingImage] = useState(false);
+  const [imageEditError, setImageEditError] = useState("");
+  const [imageEditResult, setImageEditResult] = useState(null);
+  const [isDownloadingImageEdited, setIsDownloadingImageEdited] = useState(false);
+
+  const pageImagesCacheRef = useRef({});
+  const imageFetchSeqRef = useRef(0);
+  const imagePreviewUrlRef = useRef("");
+  const preserveImageSelectionRef = useRef(false);
+
+  // Step 5: PDF Page Management state
+  const [pageInfoData, setPageInfoData] = useState(null);
+  const [isLoadingPageInfo, setIsLoadingPageInfo] = useState(false);
+  const [pageInfoError, setPageInfoError] = useState("");
+  const [availableDocuments, setAvailableDocuments] = useState([]);
+  const [isMutatingPages, setIsMutatingPages] = useState(false);
+  const [pageEditError, setPageEditError] = useState("");
+  const [pageEditResult, setPageEditResult] = useState(null);
+  const [splitResult, setSplitResult] = useState(null);
+  const pageInfoFetchSeqRef = useRef(0);
+  const activeDocIdRef = useRef(null);
+
+  // Lightweight saved-document revision Undo/Redo stack across structural/text/image modes
+  const [docRevisionHistory, setDocRevisionHistory] = useState({
+    past: [],
+    future: [],
+  });
 
   // Lazy preview & thumbnail URL caches
   const [previewUrls, setPreviewUrls] = useState({});
@@ -115,6 +208,55 @@ export default function EditPdfPage() {
     thumbCacheRef.current = {};
     setPreviewUrls({});
     setThumbnailUrls({});
+    if (imagePreviewUrlRef.current) {
+      try {
+        URL.revokeObjectURL(imagePreviewUrlRef.current);
+      } catch {
+        // Ignore cleanup errors
+      }
+      imagePreviewUrlRef.current = "";
+      setImagePreviewUrl("");
+    }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    try {
+      if (
+        Object.keys(apiService).includes("getEditingFonts") &&
+        typeof apiService.getEditingFonts === "function"
+      ) {
+        Promise.resolve(apiService.getEditingFonts())
+          .then((res) => {
+            if (!active || !Array.isArray(res?.families)) return;
+            setFontCapabilities(res);
+            const available = res.families.filter((f) => f.available);
+            if (available.length > 0) {
+              setFontOptions(
+                available.map((f) => {
+                  const known = FONT_FAMILY_OPTIONS.find(
+                    (opt) => opt.family_id === f.family_id
+                  );
+                  return {
+                    family_id: f.family_id,
+                    display_name: f.display_name,
+                    css_stack:
+                      known?.css_stack || FONT_FAMILY_OPTIONS[0].css_stack,
+                  };
+                })
+              );
+            }
+          })
+          .catch(() => {
+            // Retain built-in default font list cleanly if capabilities call fails
+          });
+      }
+    } catch {
+      // Retain built-in default font list cleanly when mocked partially in tests
+    }
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -123,18 +265,319 @@ export default function EditPdfPage() {
     };
   }, [revokeAllUrls]);
 
+  const clearExistingTextSelection = useCallback(() => {
+    resolveSeqRef.current += 1;
+    setSelectedSpanIds([]);
+    setSelectionBox(null);
+    setIsResolvingTarget(false);
+    setResolutionError("");
+    setResolvedTarget(null);
+    setExistingReplacementText("");
+    setExistingFormatting(null);
+    setExistingInitialFormatting(null);
+    setReplaceError("");
+  }, []);
+
+  const ensurePdfJsBytesLoaded = useCallback(async (docId, forceReload = false) => {
+    if (!docId) return;
+    if (!forceReload && pdfBytesDocIdRef.current === docId) return;
+    if (
+      !Object.keys(apiService).includes("getDocumentPdfBytes") ||
+      typeof apiService.getDocumentPdfBytes !== "function"
+    ) {
+      return;
+    }
+    setIsLoadingPdfJsBytes(true);
+    setPdfJsLoadError("");
+    try {
+      const buf = await apiService.getDocumentPdfBytes(docId);
+      pdfBytesDocIdRef.current = docId;
+      setPdfJsBytes(buf);
+    } catch (err) {
+      setPdfJsLoadError(err?.message || "Unable to load PDF bytes for PDF.js view.");
+    } finally {
+      setIsLoadingPdfJsBytes(false);
+    }
+  }, []);
+
+  const loadPageTextForExistingMode = useCallback(
+    async (docId, pageNum, { forceRefresh = false } = {}) => {
+      if (!docId || !pageNum) return;
+      if (
+        !Object.keys(apiService).includes("getEditingPageText") ||
+        typeof apiService.getEditingPageText !== "function"
+      ) {
+        return;
+      }
+      const cacheKey = `${docId}:${pageNum}`;
+      if (!forceRefresh && pageTextCacheRef.current[cacheKey]) {
+        setPageText(pageTextCacheRef.current[cacheKey]);
+        setPageTextError("");
+        setIsLoadingPageText(false);
+        return;
+      }
+
+      const seq = ++textFetchSeqRef.current;
+      setIsLoadingPageText(true);
+      setPageTextError("");
+      try {
+        const res = await apiService.getEditingPageText(docId, {
+          pageNumber: pageNum,
+          includeChars: false,
+        });
+        if (seq !== textFetchSeqRef.current) return;
+        pageTextCacheRef.current[cacheKey] = res;
+        setPageText(res);
+      } catch (err) {
+        if (seq !== textFetchSeqRef.current) return;
+        setPageText(null);
+        setPageTextError(
+          err?.message || `Unable to extract editable text from page ${pageNum}.`
+        );
+      } finally {
+        if (seq === textFetchSeqRef.current) {
+          setIsLoadingPageText(false);
+        }
+      }
+    },
+    []
+  );
+
+  // Clear stale existing-text and image selection cleanly whenever activePage or selectedDoc changes
+  useEffect(() => {
+    clearExistingTextSelection();
+    if (preserveImageSelectionRef.current) {
+      preserveImageSelectionRef.current = false;
+    } else {
+      setSelectedImage(null);
+    }
+    setCropPreviewBox(null);
+    setImageEditError("");
+  }, [activePage, selectedDoc?.id, clearExistingTextSelection]);
+
+  const loadPageImagesForImageMode = useCallback(
+    async (docId, pageNum, { forceRefresh = false } = {}) => {
+      if (!docId || !pageNum) return null;
+      if (
+        !Object.keys(apiService).includes("getEditingPageImages") ||
+        typeof apiService.getEditingPageImages !== "function"
+      ) {
+        return null;
+      }
+      const cacheKey = `${docId}:${pageNum}`;
+      if (!forceRefresh && pageImagesCacheRef.current[cacheKey]) {
+        setPageImages(pageImagesCacheRef.current[cacheKey]);
+        setPageImagesError("");
+        setIsLoadingImages(false);
+        return pageImagesCacheRef.current[cacheKey];
+      }
+
+      const seq = ++imageFetchSeqRef.current;
+      setIsLoadingImages(true);
+      setPageImagesError("");
+      try {
+        const res = await apiService.getEditingPageImages(docId, {
+          pageNumber: pageNum,
+        });
+        if (seq !== imageFetchSeqRef.current) return null;
+        pageImagesCacheRef.current[cacheKey] = res;
+        setPageImages(res);
+        return res;
+      } catch (err) {
+        if (seq !== imageFetchSeqRef.current) return null;
+        setPageImages(null);
+        setPageImagesError(
+          err?.message || `Unable to extract images from page ${pageNum}.`
+        );
+        return null;
+      } finally {
+        if (seq === imageFetchSeqRef.current) {
+          setIsLoadingImages(false);
+        }
+      }
+    },
+    []
+  );
+
+  // Lazy-load PDF.js bytes and backend page text when in Edit Existing Text mode
+  useEffect(() => {
+    if (editorMode !== "existing_text" || !selectedDoc || !metadata) return;
+    ensurePdfJsBytesLoaded(selectedDoc.id);
+    loadPageTextForExistingMode(selectedDoc.id, activePage);
+  }, [
+    editorMode,
+    selectedDoc,
+    metadata,
+    activePage,
+    ensurePdfJsBytesLoaded,
+    loadPageTextForExistingMode,
+  ]);
+
+  // Lazy-load PDF.js bytes and extracted page image placements when in Image Edit mode
+  useEffect(() => {
+    if (editorMode !== "image_edit" || !selectedDoc || !metadata) return;
+    ensurePdfJsBytesLoaded(selectedDoc.id);
+    loadPageImagesForImageMode(selectedDoc.id, activePage);
+  }, [
+    editorMode,
+    selectedDoc,
+    metadata,
+    activePage,
+    ensurePdfJsBytesLoaded,
+    loadPageImagesForImageMode,
+  ]);
+
+  // Fetch authenticated preview thumbnail when a PDF image placement is selected
+  useEffect(() => {
+    let cancelled = false;
+    if (imagePreviewUrlRef.current) {
+      URL.revokeObjectURL(imagePreviewUrlRef.current);
+      imagePreviewUrlRef.current = "";
+    }
+    setImagePreviewUrl("");
+
+    if (
+      editorMode !== "image_edit" ||
+      !selectedDoc ||
+      !selectedImage?.image_id ||
+      !Object.keys(apiService).includes("getEditingImagePreviewBlob") ||
+      typeof apiService.getEditingImagePreviewBlob !== "function"
+    ) {
+      return undefined;
+    }
+
+    setIsLoadingImagePreview(true);
+    Promise.resolve(
+      apiService.getEditingImagePreviewBlob(
+        selectedDoc.id,
+        activePage,
+        selectedImage.image_id
+      )
+    )
+      .then((blob) => {
+        if (cancelled || !blob) return;
+        const url = URL.createObjectURL(blob);
+        imagePreviewUrlRef.current = url;
+        setImagePreviewUrl(url);
+      })
+      .catch(() => {
+        if (!cancelled) setImagePreviewUrl("");
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoadingImagePreview(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [editorMode, selectedDoc?.id, activePage, selectedImage?.image_id]);
+
+  const loadPageInfoForManageMode = useCallback(async (docId) => {
+    if (!docId) return null;
+    if (
+      !Object.keys(apiService).includes("getPageManagementInfo") ||
+      typeof apiService.getPageManagementInfo !== "function"
+    ) {
+      return null;
+    }
+    const seq = ++pageInfoFetchSeqRef.current;
+    setIsLoadingPageInfo(true);
+    setPageInfoError("");
+    try {
+      const res = await apiService.getPageManagementInfo(docId);
+      if (seq !== pageInfoFetchSeqRef.current) return null;
+      setPageInfoData(res);
+      return res;
+    } catch (err) {
+      if (seq !== pageInfoFetchSeqRef.current) return null;
+      setPageInfoData(null);
+      setPageInfoError(
+        err?.message || "Unable to load detailed page management information."
+      );
+      return null;
+    } finally {
+      if (seq === pageInfoFetchSeqRef.current) {
+        setIsLoadingPageInfo(false);
+      }
+    }
+  }, []);
+
+  const refreshAvailableDocumentsList = useCallback(async () => {
+    if (
+      !Object.keys(apiService).includes("listDocuments") ||
+      typeof apiService.listDocuments !== "function"
+    ) {
+      return;
+    }
+    try {
+      const data = await apiService.listDocuments({ page: 1, page_size: 100 });
+      if (Array.isArray(data?.items)) {
+        setAvailableDocuments(data.items);
+      }
+    } catch {
+      // Non-fatal fallback
+    }
+  }, []);
+
+  // Lazy-load page management info, PDF.js bytes, and owned docs list when in Manage Pages mode
+  useEffect(() => {
+    if (editorMode !== "manage_pages" || !selectedDoc || !metadata) return;
+    ensurePdfJsBytesLoaded(selectedDoc.id);
+    loadPageInfoForManageMode(selectedDoc.id);
+    refreshAvailableDocumentsList();
+  }, [
+    editorMode,
+    selectedDoc?.id,
+    metadata,
+    ensurePdfJsBytesLoaded,
+    loadPageInfoForManageMode,
+    refreshAvailableDocumentsList,
+  ]);
+
+  useEffect(() => {
+    activeDocIdRef.current = selectedDoc?.id || null;
+  }, [selectedDoc?.id]);
+
   const loadMetadataForDoc = useCallback(
-    async (doc) => {
+    async (doc, { resetRevisions = true } = {}) => {
       if (!doc) return;
+      activeDocIdRef.current = doc.id;
       revokeAllUrls();
+      pageTextCacheRef.current = {};
+      pageImagesCacheRef.current = {};
+      pdfBytesDocIdRef.current = null;
+      textFetchSeqRef.current += 1;
+      imageFetchSeqRef.current += 1;
+      pageInfoFetchSeqRef.current += 1;
+      clearExistingTextSelection();
+      setPageText(null);
+      setPageTextError("");
+      setPageImages(null);
+      setPageImagesError("");
+      setSelectedImage(null);
+      setCropPreviewBox(null);
+      setImageEditError("");
+      setImageEditResult(null);
+      setPageInfoData(null);
+      setPageInfoError("");
+      setPageEditError("");
+      setPageEditResult(null);
+      setSplitResult(null);
+      setReplaceResult(null);
       setMetadata(null);
       setMetaError("");
       setPreviewError("");
       setSaveError("");
       setSaveResult(null);
       setHistory({ past: [], present: [], future: [] });
+      if (resetRevisions) {
+        setDocRevisionHistory({ past: [], future: [] });
+      }
       setSelectedId(null);
       setActivePage(1);
+      setUsePdfJsPreview(false);
+      setPdfJsBytes(null);
+      setPdfJsLoadError("");
       setIsLoadingMeta(true);
 
       try {
@@ -147,8 +590,133 @@ export default function EditPdfPage() {
         setIsLoadingMeta(false);
       }
     },
-    [revokeAllUrls]
+    [revokeAllUrls, clearExistingTextSelection]
   );
+
+  const pushDocumentRevisionSnapshot = useCallback(
+    (actionLabel) => {
+      if (!selectedDoc) return;
+      const snap = {
+        document: selectedDoc,
+        activePage,
+        editorMode,
+        actionLabel: actionLabel || "Edit PDF",
+      };
+      setDocRevisionHistory((prev) => ({
+        past: [...prev.past.slice(-19), snap],
+        future: [],
+      }));
+    },
+    [selectedDoc, activePage, editorMode]
+  );
+
+  const restoreDocumentRevision = useCallback(
+    async (snapshot) => {
+      if (!snapshot?.document) return;
+      const targetDoc = snapshot.document;
+      const targetPage = Math.max(
+        1,
+        Math.min(snapshot.activePage || 1, targetDoc.page_count || 1)
+      );
+      const targetMode = snapshot.editorMode || editorMode;
+
+      activeDocIdRef.current = targetDoc.id;
+      revokeAllUrls();
+      pageTextCacheRef.current = {};
+      pageImagesCacheRef.current = {};
+      pdfBytesDocIdRef.current = null;
+      textFetchSeqRef.current += 1;
+      imageFetchSeqRef.current += 1;
+      pageInfoFetchSeqRef.current += 1;
+      clearExistingTextSelection();
+      setSelectedImage(null);
+      setCropPreviewBox(null);
+      setImageEditError("");
+      setImageEditResult(null);
+      setPageEditError("");
+      setPageEditResult(null);
+      setSplitResult(null);
+      setReplaceError("");
+      setReplaceResult(null);
+      setHistory({ past: [], present: [], future: [] });
+      setSelectedId(null);
+
+      setSelectedDoc(targetDoc);
+      setActivePage(targetPage);
+      setEditorMode(targetMode);
+
+      try {
+        const meta = await getEditingDocumentMetadata(targetDoc.id);
+        setMetadata(meta);
+      } catch (err) {
+        setMetaError(err?.message || "Unable to reload PDF revision metadata.");
+      }
+
+      if (targetMode !== "overlay") {
+        await Promise.allSettled([
+          ensurePdfJsBytesLoaded(targetDoc.id, true),
+          targetMode === "existing_text"
+            ? loadPageTextForExistingMode(targetDoc.id, targetPage, {
+                forceRefresh: true,
+              })
+            : Promise.resolve(),
+          targetMode === "image_edit"
+            ? loadPageImagesForImageMode(targetDoc.id, targetPage, {
+                forceRefresh: true,
+              })
+            : Promise.resolve(),
+          targetMode === "manage_pages"
+            ? loadPageInfoForManageMode(targetDoc.id)
+            : Promise.resolve(),
+        ]);
+      }
+    },
+    [
+      editorMode,
+      revokeAllUrls,
+      clearExistingTextSelection,
+      ensurePdfJsBytesLoaded,
+      loadPageTextForExistingMode,
+      loadPageImagesForImageMode,
+      loadPageInfoForManageMode,
+    ]
+  );
+
+  async function handleUndoRevision() {
+    if (docRevisionHistory.past.length === 0) return;
+    const prevSnap = docRevisionHistory.past[docRevisionHistory.past.length - 1];
+    const currentSnap = selectedDoc
+      ? {
+          document: selectedDoc,
+          activePage,
+          editorMode,
+          actionLabel: prevSnap.actionLabel,
+        }
+      : null;
+    setDocRevisionHistory((prev) => ({
+      past: prev.past.slice(0, -1),
+      future: currentSnap ? [currentSnap, ...prev.future] : prev.future,
+    }));
+    await restoreDocumentRevision(prevSnap);
+  }
+
+  async function handleRedoRevision() {
+    if (docRevisionHistory.future.length === 0) return;
+    const nextSnap = docRevisionHistory.future[0];
+    const currentSnap = selectedDoc
+      ? {
+          document: selectedDoc,
+          activePage,
+          editorMode,
+          actionLabel: nextSnap.actionLabel,
+        }
+      : null;
+    setDocRevisionHistory((prev) => ({
+      past: currentSnap ? [...prev.past.slice(-19), currentSnap] : prev.past,
+      future: prev.future.slice(1),
+    }));
+    await restoreDocumentRevision(nextSnap);
+  }
 
   const fetchPreviewForPage = useCallback(
     async (docId, pageNum) => {
@@ -163,12 +731,15 @@ export default function EditPdfPage() {
           pageNumber: pageNum,
           dpi: 150,
         });
+        if (activeDocIdRef.current !== docId) return;
         const url = URL.createObjectURL(blob);
         createdUrlsRef.current.push(url);
         previewCacheRef.current[pageNum] = url;
         setPreviewUrls((prev) => ({ ...prev, [pageNum]: url }));
       } catch (err) {
-        setPreviewError(err.message || `Unable to render preview for page ${pageNum}.`);
+        if (activeDocIdRef.current === docId) {
+          setPreviewError(err.message || `Unable to render preview for page ${pageNum}.`);
+        }
       } finally {
         setLoadingPreviewPage((curr) => (curr === pageNum ? null : curr));
       }
@@ -176,12 +747,13 @@ export default function EditPdfPage() {
     []
   );
 
-  // Fetch active page preview & adjacent thumbnails lazily
+  // Fetch active page preview & adjacent thumbnails lazily ONLY in overlay mode
   useEffect(() => {
-    if (!selectedDoc || !metadata) return;
+    if (editorMode !== "overlay" || !selectedDoc || !metadata) return;
+    const docId = selectedDoc.id;
     let cancelled = false;
 
-    fetchPreviewForPage(selectedDoc.id, activePage);
+    fetchPreviewForPage(docId, activePage);
 
     const minThumb = Math.max(1, activePage - 2);
     const maxThumb = Math.min(metadata.page_count, activePage + 2);
@@ -195,11 +767,11 @@ export default function EditPdfPage() {
     if (pagesToThumb.length > 0) {
       Promise.allSettled(
         pagesToThumb.map(async (p) => {
-          const blob = await getEditingPagePreview(selectedDoc.id, {
+          const blob = await getEditingPagePreview(docId, {
             pageNumber: p,
             dpi: 72,
           });
-          if (cancelled) return;
+          if (cancelled || activeDocIdRef.current !== docId) return;
           const url = URL.createObjectURL(blob);
           createdUrlsRef.current.push(url);
           thumbCacheRef.current[p] = url;
@@ -211,7 +783,7 @@ export default function EditPdfPage() {
     return () => {
       cancelled = true;
     };
-  }, [selectedDoc, metadata, activePage, fetchPreviewForPage]);
+  }, [editorMode, selectedDoc, metadata, activePage, fetchPreviewForPage]);
 
   function commitOperations(nextPresent) {
     setHistory((prev) => ({
@@ -337,6 +909,414 @@ export default function EditPdfPage() {
     );
   }
 
+  const extractedSpans = useMemo(
+    () => flattenExtractedSpans(pageText),
+    [pageText]
+  );
+
+  const handleTextSelectionChange = useCallback(
+    async (selection) => {
+      if (!selectedDoc || !selection?.selector) return;
+      const seq = ++resolveSeqRef.current;
+
+      setSelectedSpanIds(
+        (selection.matchedSpans || []).map((s) => s.span_id)
+      );
+      setSelectionBox(selection.selectionBox || null);
+      setResolutionError("");
+      setReplaceError("");
+      setReplaceResult(null);
+      setIsResolvingTarget(true);
+
+      try {
+        const resolved = await apiService.resolveEditingTextTarget(
+          selectedDoc.id,
+          selection.selector
+        );
+        if (seq !== resolveSeqRef.current) return;
+
+        setResolvedTarget(resolved);
+        setSelectedSpanIds(resolved.matched_span_ids || []);
+        setSelectionBox(resolved.bbox || selection.selectionBox || null);
+        setExistingReplacementText(resolved.resolved_text);
+        const initFmt = buildInitialFormattingFromTarget(resolved);
+        setExistingInitialFormatting(initFmt);
+        setExistingFormatting(initFmt);
+      } catch (err) {
+        if (seq !== resolveSeqRef.current) return;
+        setResolvedTarget(null);
+        setExistingReplacementText("");
+        setExistingFormatting(null);
+        setExistingInitialFormatting(null);
+        setResolutionError(
+          err?.message || "Unable to resolve selected existing PDF text."
+        );
+      } finally {
+        if (seq === resolveSeqRef.current) {
+          setIsResolvingTarget(false);
+        }
+      }
+    },
+    [selectedDoc]
+  );
+
+  function handleQuickSpanSelect(span) {
+    if (!span) return;
+    handleTextSelectionChange({
+      selector: {
+        page_number: activePage,
+        span_id: span.span_id,
+        selection_box: span.bbox,
+        expected_original_text: span.text,
+      },
+      matchedSpans: [span],
+      selectionBox: span.bbox,
+      selectedText: span.text,
+    });
+  }
+
+  async function handleApplyExistingTextReplacement() {
+    if (
+      !selectedDoc ||
+      !resolvedTarget ||
+      !existingReplacementText.trim() ||
+      isReplacingText
+    ) {
+      return;
+    }
+
+    setIsReplacingText(true);
+    setReplaceError("");
+    try {
+      const payload = buildReplaceTextRequestPayload({
+        resolvedTarget,
+        replacementText: existingReplacementText,
+        formatting: existingFormatting,
+        initialFormatting: existingInitialFormatting,
+        outputFilename: existingOutputFilename,
+        allowMarginExpansion,
+      });
+      const response = await apiService.replaceExistingPdfText(
+        selectedDoc.id,
+        payload
+      );
+
+      // Invalidate cached page text and PNG previews cleanly, then switch workspace to the new PDF
+      pushDocumentRevisionSnapshot("Existing text edit");
+      pageTextCacheRef.current = {};
+      pageImagesCacheRef.current = {};
+      pdfBytesDocIdRef.current = null;
+      revokeAllUrls();
+      clearExistingTextSelection();
+      setPageText(null);
+      setExistingOutputFilename("");
+
+      const nextDoc = response.document || {
+        ...selectedDoc,
+        id: response.document_id,
+        original_filename: response.edited_filename,
+        file_size: response.edited_file_size,
+        page_count: response.page_count,
+      };
+      setSelectedDoc(nextDoc);
+
+      const boundedPage = Math.min(activePage, response.page_count || 1);
+      setActivePage(boundedPage);
+
+      try {
+        const nextMeta = await getEditingDocumentMetadata(nextDoc.id);
+        setMetadata(nextMeta);
+      } catch (metaErr) {
+        setMetaError(
+          metaErr?.message || "Replacement succeeded, but reloading new document metadata failed."
+        );
+      }
+
+      await Promise.allSettled([
+        ensurePdfJsBytesLoaded(nextDoc.id, true),
+        loadPageTextForExistingMode(nextDoc.id, boundedPage, {
+          forceRefresh: true,
+        }),
+      ]);
+      setReplaceResult(response);
+    } catch (err) {
+      setReplaceError(
+        err?.message || "Unable to replace existing PDF text cleanly."
+      );
+    } finally {
+      setIsReplacingText(false);
+    }
+  }
+
+  async function handleDeleteExistingText() {
+    if (!selectedDoc || !resolvedTarget || isReplacingText) {
+      return;
+    }
+
+    setIsReplacingText(true);
+    setReplaceError("");
+    try {
+      const targetSelector = {
+        page_number: resolvedTarget.page_number || activePage,
+        span_ids: resolvedTarget.matched_span_ids,
+        selection_box: resolvedTarget.bbox,
+        expected_original_text: resolvedTarget.resolved_text,
+      };
+      const payload = {
+        replacements: [
+          {
+            target: targetSelector,
+            delete_text: true,
+            replacement_text: "",
+          },
+        ],
+        ...(existingOutputFilename?.trim()
+          ? { output_filename: existingOutputFilename.trim() }
+          : {}),
+      };
+      const response = await apiService.replaceExistingPdfText(
+        selectedDoc.id,
+        payload
+      );
+
+      pushDocumentRevisionSnapshot("Existing text deletion");
+      pageTextCacheRef.current = {};
+      pageImagesCacheRef.current = {};
+      pdfBytesDocIdRef.current = null;
+      revokeAllUrls();
+      clearExistingTextSelection();
+      setPageText(null);
+      setExistingOutputFilename("");
+
+      const nextDoc = response.document || {
+        ...selectedDoc,
+        id: response.document_id,
+        original_filename: response.edited_filename,
+        file_size: response.edited_file_size,
+        page_count: response.page_count,
+      };
+      setSelectedDoc(nextDoc);
+
+      const boundedPage = Math.min(activePage, response.page_count || 1);
+      setActivePage(boundedPage);
+
+      try {
+        const nextMeta = await getEditingDocumentMetadata(nextDoc.id);
+        setMetadata(nextMeta);
+      } catch (metaErr) {
+        setMetaError(
+          metaErr?.message ||
+            "Text deleted, but reloading new document metadata failed."
+        );
+      }
+
+      await Promise.allSettled([
+        ensurePdfJsBytesLoaded(nextDoc.id, true),
+        loadPageTextForExistingMode(nextDoc.id, boundedPage, {
+          forceRefresh: true,
+        }),
+      ]);
+      setReplaceResult(response);
+    } catch (err) {
+      setReplaceError(
+        err?.message || "Unable to delete selected existing PDF text cleanly."
+      );
+    } finally {
+      setIsReplacingText(false);
+    }
+  }
+
+  async function handleDownloadReplaced() {
+    if (!replaceResult || isDownloadingReplaced) return;
+    setReplaceError("");
+    setIsDownloadingReplaced(true);
+    try {
+      await downloadDocument(
+        replaceResult.document_id,
+        replaceResult.edited_filename
+      );
+    } catch (err) {
+      setReplaceError(err?.message || "Unable to download edited PDF.");
+    } finally {
+      setIsDownloadingReplaced(false);
+    }
+  }
+
+  async function runImageMutation(mutationFn) {
+    if (!selectedDoc || isMutatingImage) return;
+    setIsMutatingImage(true);
+    setImageEditError("");
+    try {
+      const response = await mutationFn(selectedDoc.id);
+      pushDocumentRevisionSnapshot("Image edit");
+      pageImagesCacheRef.current = {};
+      pageTextCacheRef.current = {};
+      pdfBytesDocIdRef.current = null;
+      revokeAllUrls();
+      setCropPreviewBox(null);
+
+      const nextDoc = response.document || {
+        ...selectedDoc,
+        id: response.document_id,
+        original_filename: response.edited_filename,
+        file_size: response.edited_file_size,
+        page_count: response.page_count,
+      };
+      preserveImageSelectionRef.current = Boolean(response.updated_image);
+      setSelectedDoc(nextDoc);
+
+      const boundedPage = Math.min(
+        response.affected_page || activePage,
+        response.page_count || 1
+      );
+      setActivePage(boundedPage);
+
+      try {
+        const nextMeta = await getEditingDocumentMetadata(nextDoc.id);
+        setMetadata(nextMeta);
+      } catch (metaErr) {
+        setMetaError(
+          metaErr?.message || "Image updated, but reloading document metadata failed."
+        );
+      }
+
+      const [, reloadedImages] = await Promise.all([
+        ensurePdfJsBytesLoaded(nextDoc.id, true),
+        loadPageImagesForImageMode(nextDoc.id, boundedPage, {
+          forceRefresh: true,
+        }),
+      ]);
+
+      if (response.updated_image?.image_id && reloadedImages?.images) {
+        const matched = reloadedImages.images.find(
+          (img) => img.image_id === response.updated_image.image_id
+        );
+        setSelectedImage(matched || response.updated_image);
+      } else {
+        setSelectedImage(null);
+      }
+      setImageEditResult(response);
+    } catch (err) {
+      setImageEditError(
+        err?.message || "Unable to complete PDF image editing operation."
+      );
+    } finally {
+      setIsMutatingImage(false);
+    }
+  }
+
+  function handleImageTransformCommit({ type, image, bbox }) {
+    if (!image || !bbox) return;
+    if (type === "move") {
+      runImageMutation((docId) =>
+        apiService.movePdfImage(docId, {
+          selector: { page_number: activePage, image_id: image.image_id },
+          x: bbox.x,
+          y: bbox.y,
+        })
+      );
+    } else if (type === "resize") {
+      runImageMutation((docId) =>
+        apiService.resizePdfImage(docId, {
+          selector: { page_number: activePage, image_id: image.image_id },
+          x: bbox.x,
+          y: bbox.y,
+          width: bbox.width,
+          height: bbox.height,
+          keep_aspect_ratio: true,
+        })
+      );
+    }
+  }
+
+  async function handleDownloadImageEdited() {
+    if (!imageEditResult || isDownloadingImageEdited) return;
+    setImageEditError("");
+    setIsDownloadingImageEdited(true);
+    try {
+      await downloadDocument(
+        imageEditResult.document_id,
+        imageEditResult.edited_filename
+      );
+    } catch (err) {
+      setImageEditError(err?.message || "Unable to download edited PDF.");
+    } finally {
+      setIsDownloadingImageEdited(false);
+    }
+  }
+
+  async function runPageManagementMutation(mutationFn) {
+    if (!selectedDoc || isMutatingPages) return;
+    setIsMutatingPages(true);
+    setPageEditError("");
+    setSplitResult(null);
+    try {
+      const response = await mutationFn(selectedDoc.id);
+      pushDocumentRevisionSnapshot("Page management edit");
+      pageImagesCacheRef.current = {};
+      pageTextCacheRef.current = {};
+      pdfBytesDocIdRef.current = null;
+      revokeAllUrls();
+
+      const nextDoc = response.document || {
+        ...selectedDoc,
+        id: response.document_id,
+        original_filename: response.edited_filename,
+        file_size: response.edited_file_size,
+        page_count: response.page_count,
+      };
+      setSelectedDoc(nextDoc);
+
+      const boundedPage = Math.max(
+        1,
+        Math.min(activePage, response.page_count || 1)
+      );
+      setActivePage(boundedPage);
+
+      try {
+        const nextMeta = await getEditingDocumentMetadata(nextDoc.id);
+        setMetadata(nextMeta);
+      } catch (metaErr) {
+        setMetaError(
+          metaErr?.message ||
+            "Pages updated, but reloading document metadata failed."
+        );
+      }
+
+      await Promise.allSettled([
+        ensurePdfJsBytesLoaded(nextDoc.id, true),
+        loadPageInfoForManageMode(nextDoc.id),
+        refreshAvailableDocumentsList(),
+      ]);
+      setPageEditResult(response);
+    } catch (err) {
+      setPageEditError(
+        err?.message || "Unable to complete PDF page management operation."
+      );
+    } finally {
+      setIsMutatingPages(false);
+    }
+  }
+
+  async function handleSplitDocument(payload) {
+    if (!selectedDoc || isMutatingPages) return;
+    setIsMutatingPages(true);
+    setPageEditError("");
+    setPageEditResult(null);
+    try {
+      const response = await apiService.splitManagedPdfDocument(
+        selectedDoc.id,
+        payload
+      );
+      setSplitResult(response);
+      await refreshAvailableDocumentsList();
+    } catch (err) {
+      setPageEditError(err?.message || "Unable to split PDF document.");
+    } finally {
+      setIsMutatingPages(false);
+    }
+  }
+
   async function handleSave() {
     if (!selectedDoc || history.present.length === 0 || isSaving) return;
 
@@ -419,14 +1399,55 @@ export default function EditPdfPage() {
               </span>
             </div>
 
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setShowDocPicker((prev) => !prev)}
-            >
-              {showDocPicker ? "Hide PDF Picker" : "Switch PDF"}
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              {(docRevisionHistory.past.length > 0 ||
+                docRevisionHistory.future.length > 0) && (
+                <>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={handleUndoRevision}
+                    disabled={
+                      docRevisionHistory.past.length === 0 ||
+                      isLoadingMeta ||
+                      isReplacingText ||
+                      isMutatingImage ||
+                      isMutatingPages
+                    }
+                    title="Revert workspace to previous saved PDF revision"
+                  >
+                    <Undo2 className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+                    Undo Edit
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={handleRedoRevision}
+                    disabled={
+                      docRevisionHistory.future.length === 0 ||
+                      isLoadingMeta ||
+                      isReplacingText ||
+                      isMutatingImage ||
+                      isMutatingPages
+                    }
+                    title="Reapply undone saved PDF revision"
+                  >
+                    <Redo2 className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+                    Redo Edit
+                  </Button>
+                </>
+              )}
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setShowDocPicker((prev) => !prev)}
+              >
+                {showDocPicker ? "Hide PDF Picker" : "Switch PDF"}
+              </Button>
+            </div>
           </div>
         )}
 
@@ -464,92 +1485,259 @@ export default function EditPdfPage() {
 
         {selectedDoc && metadata && currentPageMeta && (
           <>
-            {/* Overlay Mode Notice */}
-            <div className="mb-4 flex items-start gap-2 rounded-xl border border-blue-100 bg-blue-50/60 px-4 py-2.5 text-xs text-blue-900">
-              <Info
-                className="mt-0.5 h-4 w-4 shrink-0 text-blue-600"
-                aria-hidden="true"
-              />
-              <span>
-                The editor overlays new text, highlights, shapes, and strokes
-                onto existing PDF pages (saved PDF background vs. dashed unsaved
-                overlays) and does not reflow existing PDF paragraphs.
+            {/* Workspace Editing Mode Switcher */}
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3">
+              <div
+                role="tablist"
+                aria-label="PDF editor modes"
+                onKeyDown={(e) => {
+                  const modes = [
+                    "overlay",
+                    "existing_text",
+                    "image_edit",
+                    "manage_pages",
+                  ];
+                  const idx = modes.indexOf(editorMode);
+                  if (idx < 0) return;
+                  if (e.key === "ArrowRight") {
+                    e.preventDefault();
+                    setEditorMode(modes[(idx + 1) % modes.length]);
+                  } else if (e.key === "ArrowLeft") {
+                    e.preventDefault();
+                    setEditorMode(modes[(idx - 1 + modes.length) % modes.length]);
+                  }
+                }}
+                className="flex flex-wrap items-center gap-2"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={editorMode === "overlay"}
+                  onClick={() => setEditorMode("overlay")}
+                  className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-all ${
+                    editorMode === "overlay"
+                      ? "border-blue-600 bg-blue-600 text-white shadow-xs"
+                      : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                  }`}
+                >
+                  <SquarePen className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Add Overlays &amp; Drawings</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={editorMode === "existing_text"}
+                  onClick={() => setEditorMode("existing_text")}
+                  className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-all ${
+                    editorMode === "existing_text"
+                      ? "border-violet-600 bg-violet-600 text-white shadow-xs"
+                      : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                  }`}
+                >
+                  <Type className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Edit Existing Text</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={editorMode === "image_edit"}
+                  onClick={() => setEditorMode("image_edit")}
+                  className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-all ${
+                    editorMode === "image_edit"
+                      ? "border-emerald-600 bg-emerald-600 text-white shadow-xs"
+                      : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                  }`}
+                >
+                  <ImageIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Edit Images</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={editorMode === "manage_pages"}
+                  onClick={() => setEditorMode("manage_pages")}
+                  className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-all ${
+                    editorMode === "manage_pages"
+                      ? "border-amber-600 bg-amber-600 text-white shadow-xs"
+                      : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                  }`}
+                >
+                  <Layers className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Manage Pages</span>
+                </button>
+              </div>
+
+              <span className="text-xs text-slate-500">
+                {editorMode === "existing_text"
+                  ? "Select actual PDF text via PDF.js to redact and replace cleanly."
+                  : editorMode === "image_edit"
+                  ? "Add, select, move, resize, crop, rotate, replace, or delete PDF images."
+                  : editorMode === "manage_pages"
+                  ? "Insert, delete, reorder, rotate, duplicate, extract, split, and merge PDF pages."
+                  : "Overlay new annotations, text, and drawings without altering underlying PDF text."}
               </span>
             </div>
 
-            {/* Editing Toolbar */}
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3">
-              <div
-                role="toolbar"
-                aria-label="PDF editing tools"
-                className="flex flex-wrap items-center gap-1.5"
-              >
-                {EDITOR_TOOLS.map((tool) => {
-                  const Icon = tool.icon;
-                  const isActive = activeTool === tool.id;
-                  return (
+            {editorMode === "overlay" && (
+              <>
+                {/* Overlay Mode Notice */}
+                <div className="mb-4 flex items-start gap-2 rounded-xl border border-blue-100 bg-blue-50/60 px-4 py-2.5 text-xs text-blue-900">
+                  <Info
+                    className="mt-0.5 h-4 w-4 shrink-0 text-blue-600"
+                    aria-hidden="true"
+                  />
+                  <span>
+                    The editor overlays new text, highlights, shapes, and strokes
+                    onto existing PDF pages (saved PDF background vs. dashed
+                    unsaved overlays) and does not reflow existing PDF paragraphs.
+                  </span>
+                </div>
+
+                {/* Editing Toolbar */}
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-3">
+                  <div
+                    role="toolbar"
+                    aria-label="PDF editing tools"
+                    className="flex flex-wrap items-center gap-1.5"
+                  >
+                    {EDITOR_TOOLS.map((tool) => {
+                      const Icon = tool.icon;
+                      const isActive = activeTool === tool.id;
+                      return (
+                        <button
+                          key={tool.id}
+                          type="button"
+                          aria-pressed={isActive}
+                          onClick={() => setActiveTool(tool.id)}
+                          className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-all ${
+                            isActive
+                              ? "border-blue-600 bg-blue-600 text-white shadow-xs"
+                              : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                          }`}
+                        >
+                          <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>{tool.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <button
-                      key={tool.id}
                       type="button"
-                      aria-pressed={isActive}
-                      onClick={() => setActiveTool(tool.id)}
-                      className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-all ${
-                        isActive
-                          ? "border-blue-600 bg-blue-600 text-white shadow-xs"
-                          : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-                      }`}
+                      onClick={handleUndo}
+                      disabled={history.past.length === 0}
+                      aria-label="Undo"
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"
                     >
-                      <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>{tool.label}</span>
+                      <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Undo</span>
                     </button>
-                  );
-                })}
-              </div>
+                    <button
+                      type="button"
+                      onClick={handleRedo}
+                      disabled={history.future.length === 0}
+                      aria-label="Redo"
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                    >
+                      <Redo2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Redo</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleDeleteSelected}
+                      disabled={!selectedId}
+                      aria-label="Delete selected overlay"
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-50 disabled:opacity-40"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Delete</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleClearCurrentPage}
+                      disabled={currentPageOps.length === 0}
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                    >
+                      <Eraser className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Clear Page</span>
+                    </button>
+                  </div>
+                </div>
+              </>
+            )}
 
-              <div className="flex flex-wrap items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={handleUndo}
-                  disabled={history.past.length === 0}
-                  aria-label="Undo"
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"
-                >
-                  <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Undo</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleRedo}
-                  disabled={history.future.length === 0}
-                  aria-label="Redo"
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"
-                >
-                  <Redo2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Redo</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleDeleteSelected}
-                  disabled={!selectedId}
-                  aria-label="Delete selected overlay"
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-50 disabled:opacity-40"
-                >
-                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Delete</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleClearCurrentPage}
-                  disabled={currentPageOps.length === 0}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"
-                >
-                  <Eraser className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Clear Page</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Main 3-Column Editor Grid */}
+            {/* Main Workspace: Manage Pages OR 3-Column Visual Canvas */}
+            {editorMode === "manage_pages" ? (
+              <PageManagementWorkspace
+                selectedDoc={selectedDoc}
+                pdfBytes={pdfJsBytes}
+                isLoadingPdfBytes={isLoadingPdfJsBytes}
+                pageInfoData={pageInfoData}
+                isLoadingPageInfo={isLoadingPageInfo}
+                pageInfoError={pageInfoError}
+                onReloadPageInfo={() => loadPageInfoForManageMode(selectedDoc.id)}
+                availableDocuments={availableDocuments}
+                activePage={activePage}
+                onJumpToPage={(pageNum) => {
+                  setActivePage(pageNum);
+                  setEditorMode("overlay");
+                }}
+                onInsertBlank={(payload) =>
+                  runPageManagementMutation((docId) =>
+                    apiService.insertBlankPdfPages(docId, payload)
+                  )
+                }
+                onInsertFromPdf={(payload) =>
+                  runPageManagementMutation((docId) =>
+                    apiService.insertPagesFromAnotherPdf(docId, payload)
+                  )
+                }
+                onDeletePages={(payload) =>
+                  runPageManagementMutation((docId) =>
+                    apiService.deleteManagedPdfPages(docId, payload)
+                  )
+                }
+                onReorderPages={(payload) =>
+                  runPageManagementMutation((docId) =>
+                    apiService.reorderManagedPdfPages(docId, payload)
+                  )
+                }
+                onRotatePages={(payload) =>
+                  runPageManagementMutation((docId) =>
+                    apiService.rotateManagedPdfPages(docId, payload)
+                  )
+                }
+                onDuplicatePages={(payload) =>
+                  runPageManagementMutation((docId) =>
+                    apiService.duplicateManagedPdfPages(docId, payload)
+                  )
+                }
+                onExtractPages={(payload) =>
+                  runPageManagementMutation((docId) =>
+                    apiService.extractManagedPdfPages(docId, payload)
+                  )
+                }
+                onSplitDocument={handleSplitDocument}
+                onMergeDocuments={(payload) =>
+                  runPageManagementMutation(() =>
+                    apiService.mergeManagedPdfDocuments(payload)
+                  )
+                }
+                onOpenDocument={(docItem) => {
+                  setSelectedDoc(docItem);
+                  setActivePage(1);
+                  loadMetadataForDoc(docItem);
+                }}
+                onDownloadDocument={(docId, fname) =>
+                  downloadDocument(docId, fname)
+                }
+                isMutatingPages={isMutatingPages}
+                pageEditError={pageEditError}
+                pageEditResult={pageEditResult}
+                splitResult={splitResult}
+              />
+            ) : (
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
               {/* Left Rail: Page Thumbnails */}
               <aside className="rounded-2xl border border-slate-200 bg-slate-50/50 p-3 lg:col-span-2">
@@ -679,31 +1867,213 @@ export default function EditPdfPage() {
                       <Maximize2 className="h-3 w-3" aria-hidden="true" />
                       <span>Fit</span>
                     </button>
+                    {editorMode === "overlay" && (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const next = !usePdfJsPreview;
+                          setUsePdfJsPreview(next);
+                          if (next && !pdfJsBytes && selectedDoc) {
+                            await ensurePdfJsBytesLoaded(selectedDoc.id);
+                          }
+                        }}
+                        className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-xs font-medium transition-colors ${
+                          usePdfJsPreview
+                            ? "border-blue-600 bg-blue-50 text-blue-700"
+                            : "border-slate-200 text-slate-700 hover:bg-slate-50"
+                        }`}
+                      >
+                        <span>
+                          {usePdfJsPreview ? "PDF.js Text View" : "Standard View"}
+                        </span>
+                      </button>
+                    )}
                   </div>
                 </div>
 
-                <PdfEditorCanvas
-                  pageMeta={currentPageMeta}
-                  previewUrl={previewUrls[activePage] || ""}
-                  isLoadingPreview={loadingPreviewPage === activePage}
-                  previewError={previewError}
-                  onRetryPreview={() =>
-                    fetchPreviewForPage(selectedDoc.id, activePage)
-                  }
-                  zoom={zoom}
-                  activeTool={activeTool}
-                  toolStyle={toolStyle}
-                  operations={currentPageOps}
-                  selectedId={selectedId}
-                  onSelectOperation={setSelectedId}
-                  onAddOperation={handleAddOperation}
-                  onUpdateOperation={handleUpdateOperation}
-                  onUpdateOperationTransient={handleUpdateOperationTransient}
-                />
+                {editorMode === "existing_text" ||
+                editorMode === "image_edit" ||
+                usePdfJsPreview ? (
+                  isLoadingPdfJsBytes ? (
+                    <div className="flex min-h-[360px] flex-col items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-slate-100/80 text-sm text-slate-600">
+                      <Loader2
+                        className="h-5 w-5 animate-spin text-blue-600"
+                        aria-hidden="true"
+                      />
+                      <span>Loading PDF.js document view...</span>
+                    </div>
+                  ) : pdfJsLoadError ? (
+                    <div
+                      role="alert"
+                      className="flex min-h-[240px] flex-col items-center justify-center gap-2 rounded-2xl border border-rose-200 bg-rose-50 p-6 text-sm text-rose-700"
+                    >
+                      <AlertCircle className="h-5 w-5" aria-hidden="true" />
+                      <span>{pdfJsLoadError}</span>
+                    </div>
+                  ) : (
+                    <PdfJsPageRenderer
+                      pdfBytes={pdfJsBytes}
+                      pageNumber={activePage}
+                      zoom={zoom}
+                      showControls={false}
+                      enableTextLayer
+                      interactiveTextMode={editorMode === "existing_text"}
+                      extractedSpans={extractedSpans}
+                      selectedSpanIds={selectedSpanIds}
+                      selectionBox={selectionBox}
+                      replacementPreview={
+                        resolvedTarget && existingFormatting
+                          ? {
+                              visible: showClientPreview,
+                              text: existingReplacementText,
+                              ...existingFormatting,
+                            }
+                          : null
+                      }
+                      onTextSelectionChange={handleTextSelectionChange}
+                      onTextSelectionError={(msg) => setResolutionError(msg)}
+                      interactiveImageMode={editorMode === "image_edit"}
+                      extractedImages={pageImages?.images || []}
+                      selectedImageId={selectedImage?.image_id || null}
+                      cropPreviewBox={cropPreviewBox}
+                      onSelectImage={setSelectedImage}
+                      onImageTransformCommit={handleImageTransformCommit}
+                    />
+                  )
+                ) : (
+                  <PdfEditorCanvas
+                    pageMeta={currentPageMeta}
+                    previewUrl={previewUrls[activePage] || ""}
+                    isLoadingPreview={loadingPreviewPage === activePage}
+                    previewError={previewError}
+                    onRetryPreview={() =>
+                      fetchPreviewForPage(selectedDoc.id, activePage)
+                    }
+                    zoom={zoom}
+                    activeTool={activeTool}
+                    toolStyle={toolStyle}
+                    operations={currentPageOps}
+                    selectedId={selectedId}
+                    onSelectOperation={setSelectedId}
+                    onAddOperation={handleAddOperation}
+                    onUpdateOperation={handleUpdateOperation}
+                    onUpdateOperationTransient={handleUpdateOperationTransient}
+                  />
+                )}
               </div>
 
-              {/* Right Inspector: Tool / Selected Overlay Style & Save Controls */}
-              <aside className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 lg:col-span-3">
+              {/* Right Inspector: Mode-Specific Existing-Text Editor OR Overlay Style & Save */}
+              {editorMode === "existing_text" ? (
+                <ExistingTextEditPanel
+                  activePage={activePage}
+                  pageText={pageText}
+                  extractedSpans={extractedSpans}
+                  isLoadingPageText={isLoadingPageText}
+                  pageTextError={pageTextError}
+                  onReloadPageText={() =>
+                    loadPageTextForExistingMode(selectedDoc.id, activePage, {
+                      forceRefresh: true,
+                    })
+                  }
+                  isResolvingTarget={isResolvingTarget}
+                  resolutionError={resolutionError}
+                  resolvedTarget={resolvedTarget}
+                  onSelectSpanQuick={handleQuickSpanSelect}
+                  onClearSelection={clearExistingTextSelection}
+                  replacementText={existingReplacementText}
+                  onReplacementTextChange={setExistingReplacementText}
+                  formatting={existingFormatting}
+                  initialFormatting={existingInitialFormatting}
+                  onFormattingChange={(patch) =>
+                    setExistingFormatting((prev) =>
+                      prev ? { ...prev, ...patch } : prev
+                    )
+                  }
+                  onResetFormatting={() => {
+                    if (existingInitialFormatting) {
+                      setExistingFormatting({ ...existingInitialFormatting });
+                    }
+                  }}
+                  showClientPreview={showClientPreview}
+                  onToggleClientPreview={setShowClientPreview}
+                  allowMarginExpansion={allowMarginExpansion}
+                  onToggleAllowMarginExpansion={setAllowMarginExpansion}
+                  outputFilename={existingOutputFilename}
+                  onOutputFilenameChange={setExistingOutputFilename}
+                  fontOptions={fontOptions}
+                  fontCapabilities={fontCapabilities}
+                  isReplacing={isReplacingText}
+                  replaceError={replaceError}
+                  replaceResult={replaceResult}
+                  onApplyReplacement={handleApplyExistingTextReplacement}
+                  onDeleteExistingText={handleDeleteExistingText}
+                  onDownloadReplaced={handleDownloadReplaced}
+                  isDownloadingReplaced={isDownloadingReplaced}
+                />
+              ) : editorMode === "image_edit" ? (
+                <ImageEditPanel
+                  activePage={activePage}
+                  pageImages={pageImages}
+                  isLoadingImages={isLoadingImages}
+                  pageImagesError={pageImagesError}
+                  onReloadPageImages={() =>
+                    loadPageImagesForImageMode(selectedDoc.id, activePage, {
+                      forceRefresh: true,
+                    })
+                  }
+                  selectedImage={selectedImage}
+                  imagePreviewUrl={imagePreviewUrl}
+                  isLoadingPreview={isLoadingImagePreview}
+                  onSelectImage={setSelectedImage}
+                  onClearSelection={() => {
+                    setSelectedImage(null);
+                    setCropPreviewBox(null);
+                  }}
+                  onAddImage={(params) =>
+                    runImageMutation((docId) =>
+                      apiService.addPdfImage(docId, params)
+                    )
+                  }
+                  onMoveImage={(payload) =>
+                    runImageMutation((docId) =>
+                      apiService.movePdfImage(docId, payload)
+                    )
+                  }
+                  onResizeImage={(payload) =>
+                    runImageMutation((docId) =>
+                      apiService.resizePdfImage(docId, payload)
+                    )
+                  }
+                  onCropImage={(payload) =>
+                    runImageMutation((docId) =>
+                      apiService.cropPdfImage(docId, payload)
+                    )
+                  }
+                  cropPreviewBox={cropPreviewBox}
+                  onCropPreviewChange={setCropPreviewBox}
+                  onRotateImage={(payload) =>
+                    runImageMutation((docId) =>
+                      apiService.rotatePdfImage(docId, payload)
+                    )
+                  }
+                  onReplaceImage={(params) =>
+                    runImageMutation((docId) =>
+                      apiService.replacePdfImage(docId, params)
+                    )
+                  }
+                  onDeleteImage={(payload) =>
+                    runImageMutation((docId) =>
+                      apiService.deletePdfImage(docId, payload)
+                    )
+                  }
+                  isMutatingImage={isMutatingImage}
+                  imageEditError={imageEditError}
+                  imageEditResult={imageEditResult}
+                  onDownloadEdited={handleDownloadImageEdited}
+                  isDownloadingEdited={isDownloadingImageEdited}
+                />
+              ) : (
+                <aside className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 lg:col-span-3">
                 <div>
                   <h2 className="text-sm font-semibold text-slate-900">
                     {selectedOp
@@ -761,77 +2131,218 @@ export default function EditPdfPage() {
 
                     <div>
                       <label
-                        htmlFor="editor-font-size"
+                        htmlFor="editor-font-family"
                         className="block text-xs font-medium text-slate-700"
                       >
-                        Font Size (pt)
+                        Font Family
                       </label>
-                      <input
-                        id="editor-font-size"
-                        type="number"
-                        min={6}
-                        max={144}
+                      <select
+                        id="editor-font-family"
                         value={
                           selectedOp?.type === "text" ||
                           selectedOp?.type === "textbox"
-                            ? selectedOp.font_size
-                            : toolStyle.fontSize
+                            ? selectedOp.font_family || DEFAULT_FONT_FAMILY
+                            : toolStyle.fontFamily
                         }
                         onChange={(e) => {
-                          const size = Math.min(
-                            144,
-                            Math.max(6, Number(e.target.value) || 12)
-                          );
                           if (
                             selectedOp?.type === "text" ||
                             selectedOp?.type === "textbox"
                           ) {
-                            updateSelectedOpField({ font_size: size });
+                            updateSelectedOpField({
+                              font_family: e.target.value,
+                            });
                           } else {
                             setToolStyle((prev) => ({
                               ...prev,
-                              fontSize: size,
+                              fontFamily: e.target.value,
                             }));
                           }
                         }}
                         className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-1.5 text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
-                      />
+                      >
+                        {fontOptions.map((font) => (
+                          <option key={font.family_id} value={font.family_id}>
+                            {font.display_name}
+                          </option>
+                        ))}
+                      </select>
                     </div>
 
-                    {(activeTool === "textbox" ||
-                      selectedOp?.type === "textbox") && (
+                    <div className="grid grid-cols-2 gap-3">
                       <div>
                         <label
-                          htmlFor="editor-text-align"
+                          htmlFor="editor-font-size"
                           className="block text-xs font-medium text-slate-700"
                         >
-                          Text Alignment
+                          Font Size (pt)
                         </label>
-                        <select
-                          id="editor-text-align"
+                        <input
+                          id="editor-font-size"
+                          type="number"
+                          min={6}
+                          max={144}
                           value={
+                            selectedOp?.type === "text" ||
                             selectedOp?.type === "textbox"
-                              ? selectedOp.align || "left"
-                              : toolStyle.align
+                              ? selectedOp.font_size
+                              : toolStyle.fontSize
                           }
                           onChange={(e) => {
-                            if (selectedOp?.type === "textbox") {
-                              updateSelectedOpField({ align: e.target.value });
+                            const size = Math.min(
+                              144,
+                              Math.max(6, Number(e.target.value) || 12)
+                            );
+                            if (
+                              selectedOp?.type === "text" ||
+                              selectedOp?.type === "textbox"
+                            ) {
+                              updateSelectedOpField({ font_size: size });
                             } else {
                               setToolStyle((prev) => ({
                                 ...prev,
-                                align: e.target.value,
+                                fontSize: size,
                               }));
                             }
                           }}
                           className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-1.5 text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
-                        >
-                          <option value="left">Left</option>
-                          <option value="center">Center</option>
-                          <option value="right">Right</option>
-                        </select>
+                        />
                       </div>
-                    )}
+
+                      <div>
+                        <label
+                          htmlFor="editor-line-spacing"
+                          className="block text-xs font-medium text-slate-700"
+                        >
+                          Line Spacing
+                        </label>
+                        <input
+                          id="editor-line-spacing"
+                          type="number"
+                          min={0.8}
+                          max={3.0}
+                          step={0.05}
+                          value={
+                            selectedOp?.type === "text" ||
+                            selectedOp?.type === "textbox"
+                              ? selectedOp.line_spacing ?? 1.25
+                              : toolStyle.lineSpacing
+                          }
+                          onChange={(e) => {
+                            const spacing = Math.min(
+                              3.0,
+                              Math.max(0.8, Number(e.target.value) || 1.25)
+                            );
+                            if (
+                              selectedOp?.type === "text" ||
+                              selectedOp?.type === "textbox"
+                            ) {
+                              updateSelectedOpField({ line_spacing: spacing });
+                            } else {
+                              setToolStyle((prev) => ({
+                                ...prev,
+                                lineSpacing: spacing,
+                              }));
+                            }
+                          }}
+                          className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-1.5 text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <span className="block text-xs font-medium text-slate-700">
+                        Formatting
+                      </span>
+                      <div className="mt-1 flex items-center gap-1.5">
+                        {[
+                          { key: "bold", label: "Bold", icon: Bold },
+                          { key: "italic", label: "Italic", icon: Italic },
+                          {
+                            key: "underline",
+                            label: "Underline",
+                            icon: Underline,
+                          },
+                        ].map((fmt) => {
+                          const Icon = fmt.icon;
+                          const isActive =
+                            selectedOp?.type === "text" ||
+                            selectedOp?.type === "textbox"
+                              ? Boolean(selectedOp[fmt.key])
+                              : Boolean(toolStyle[fmt.key]);
+                          return (
+                            <button
+                              key={fmt.key}
+                              type="button"
+                              aria-label={fmt.label}
+                              aria-pressed={isActive}
+                              onClick={() => {
+                                if (
+                                  selectedOp?.type === "text" ||
+                                  selectedOp?.type === "textbox"
+                                ) {
+                                  updateSelectedOpField({
+                                    [fmt.key]: !selectedOp[fmt.key],
+                                  });
+                                } else {
+                                  setToolStyle((prev) => ({
+                                    ...prev,
+                                    [fmt.key]: !prev[fmt.key],
+                                  }));
+                                }
+                              }}
+                              className={`rounded-lg border p-2 transition-colors ${
+                                isActive
+                                  ? "border-blue-600 bg-blue-50 text-blue-700"
+                                  : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                              }`}
+                            >
+                              <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="editor-text-align"
+                        className="block text-xs font-medium text-slate-700"
+                      >
+                        Text Alignment
+                      </label>
+                      <select
+                        id="editor-text-align"
+                        value={
+                          selectedOp?.type === "text" ||
+                          selectedOp?.type === "textbox"
+                            ? selectedOp.align || "left"
+                            : toolStyle.align
+                        }
+                        onChange={(e) => {
+                          if (
+                            selectedOp?.type === "text" ||
+                            selectedOp?.type === "textbox"
+                          ) {
+                            updateSelectedOpField({ align: e.target.value });
+                          } else {
+                            setToolStyle((prev) => ({
+                              ...prev,
+                              align: e.target.value,
+                            }));
+                          }
+                        }}
+                        className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-1.5 text-xs text-slate-900 focus:border-blue-600 focus:outline-none"
+                      >
+                        <option value="left">Left</option>
+                        <option value="center">Center</option>
+                        <option value="right">Right</option>
+                        {(activeTool === "textbox" ||
+                          selectedOp?.type === "textbox") && (
+                          <option value="justify">Justify</option>
+                        )}
+                      </select>
+                    </div>
                   </div>
                 )}
 
@@ -1060,7 +2571,9 @@ export default function EditPdfPage() {
                   </Button>
                 </div>
               </aside>
+              )}
             </div>
+            )}
           </>
         )}
 

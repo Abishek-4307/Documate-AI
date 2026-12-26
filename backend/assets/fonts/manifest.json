@@ -1,0 +1,141 @@
+{
+  "schema_version": 1,
+  "families": [
+    {
+      "family_id": "liberation_sans",
+      "display_name": "Liberation Sans",
+      "category": "sans-serif",
+      "version": "2.1.5",
+      "license_spdx": "OFL-1.1",
+      "license_file": "liberation/LICENSE",
+      "source_url": "https://github.com/liberationfonts/liberation-fonts/releases/tag/2.1.5",
+      "aliases": [
+        "liberation sans",
+        "sans",
+        "sans-serif",
+        "helvetica",
+        "helv",
+        "arial"
+      ],
+      "variants": {
+        "regular": {
+          "path": "liberation/LiberationSans-Regular.ttf",
+          "sha256": "76d04c18ea243f426b7de1f3ad208e927008f961dc5945e5aad352d0dfde8ee8"
+        },
+        "bold": {
+          "path": "liberation/LiberationSans-Bold.ttf",
+          "sha256": "788abee4c806d660e8aee46689dd8540cd4bb98da03dcc9d171ce3efd99a9173"
+        },
+        "italic": {
+          "path": "liberation/LiberationSans-Italic.ttf",
+          "sha256": "e5bae5c4cde31f22142753855f4f8fb86da6ff39955ed3c0a11248b0d16948b0"
+        },
+        "bold_italic": {
+          "path": "liberation/LiberationSans-BoldItalic.ttf",
+          "sha256": "698da70fc191cc5f33ad4d6d3fe830fe4624b898ea2e3169955928b7c491f1ee"
+        }
+      }
+    },
+    {
+      "family_id": "liberation_serif",
+      "display_name": "Liberation Serif",
+      "category": "serif",
+      "version": "2.1.5",
+      "license_spdx": "OFL-1.1",
+      "license_file": "liberation/LICENSE",
+      "source_url": "https://github.com/liberationfonts/liberation-fonts/releases/tag/2.1.5",
+      "aliases": [
+        "liberation serif",
+        "serif",
+        "times",
+        "times new roman",
+        "tiro"
+      ],
+      "variants": {
+        "regular": {
+          "path": "liberation/LiberationSerif-Regular.ttf",
+          "sha256": "058ea80864aef09a23f45cbec2bb5400bc3dfbdea01c3f10538a21fcb497fb74"
+        },
+        "bold": {
+          "path": "liberation/LiberationSerif-Bold.ttf",
+          "sha256": "d754ba427cfe0bca54ae052384baa8f842da5bd6550ad4da024ac441e7a7d5ce"
+        },
+        "italic": {
+          "path": "liberation/LiberationSerif-Italic.ttf",
+          "sha256": "0e3dea9f8d613e006ccfa62201f33e265d19167bd0907725c3e145368b04fc2e"
+        },
+        "bold_italic": {
+          "path": "liberation/LiberationSerif-BoldItalic.ttf",
+          "sha256": "f17db8af71e24d2066b587546021d4f0b296be389512b658dec3c09affeb11a7"
+        }
+      }
+    },
+    {
+      "family_id": "liberation_mono",
+      "display_name": "Liberation Mono",
+      "category": "monospace",
+      "version": "2.1.5",
+      "license_spdx": "OFL-1.1",
+      "license_file": "liberation/LICENSE",
+      "source_url": "https://github.com/liberationfonts/liberation-fonts/releases/tag/2.1.5",
+      "aliases": [
+        "liberation mono",
+        "mono",
+        "monospace",
+        "courier",
+        "courier new",
+        "cour"
+      ],
+      "variants": {
+        "regular": {
+          "path": "liberation/LiberationMono-Regular.ttf",
+          "sha256": "f2b83c763e8afd21709333370bed4774337fae82267937e2b5aea7e2fbd922c1"
+        },
+        "bold": {
+          "path": "liberation/LiberationMono-Bold.ttf",
+          "sha256": "bd62a0672d0b9b6710b01df434c80ad54fa5f0835207eb7b17b7a761463067bb"
+        },
+        "italic": {
+          "path": "liberation/LiberationMono-Italic.ttf",
+          "sha256": "605c01c711b44480a7508d349dfbf3264e81fa43d69e61cfa7d10b86e764c4d1"
+        },
+        "bold_italic": {
+          "path": "liberation/LiberationMono-BoldItalic.ttf",
+          "sha256": "79451f3c09fe25116098853b7a2ca6e2436220ccc11af022979adbcf195be130"
+        }
+      }
+    },
+    {
+      "family_id": "noto_sans",
+      "display_name": "Noto Sans",
+      "category": "sans-serif",
+      "version": "2.013+notofonts-main",
+      "license_spdx": "OFL-1.1",
+      "license_file": "noto/LICENSE",
+      "source_url": "https://github.com/notofonts/noto-fonts/tree/main/hinted/ttf/NotoSans",
+      "aliases": [
+        "noto sans",
+        "noto",
+        "unicode"
+      ],
+      "variants": {
+        "regular": {
+          "path": "noto/NotoSans-Regular.ttf",
+          "sha256": "b85c38ecea8a7cfb39c24e395a4007474fa5a4fc864f6ee33309eb4948d232d5"
+        },
+        "bold": {
+          "path": "noto/NotoSans-Bold.ttf",
+          "sha256": "c976e4b1b99edc88775377fcc21692ca4bfa46b6d6ca6522bfda505b28ff9d6a"
+        },
+        "italic": {
+          "path": "noto/NotoSans-Italic.ttf",
+          "sha256": "36cff144df01309dab648bea71baff9bb074026914afe63aeacc8bc90b67a28b"
+        },
+        "bold_italic": {
+          "path": "noto/NotoSans-BoldItalic.ttf",
+          "sha256": "6edf4227ef0fa846aca70e86a307804ca4401741830f5b3af0f2554abe2b8466"
+        }
+      }
+    }
+  ]
+}

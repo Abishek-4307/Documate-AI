@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowRight, Check, Sparkles } from "lucide-react";
+import { ArrowRight, Sparkles } from "lucide-react";
 import Button from "../components/Button";
 import HeroSection from "../components/HeroSection";
 import ToolCard from "../components/ToolCard";
@@ -10,40 +10,6 @@ import {
   POPULAR_TOOLS,
   WHY_DOCUMATE_BENEFITS,
 } from "../data/toolsCatalog";
-
-const PRICING_TIERS = [
-  {
-    name: "Starter",
-    price: "$0",
-    period: "forever",
-    description: "Essential PDF organization, compression, and conversion tools.",
-    features: [
-      "Merge, split, and organize PDFs",
-      "Standard PDF compression",
-      "PDF to Word & JPG conversions",
-      "Client-side file validation",
-    ],
-    ctaLabel: "Get Started Free",
-    to: "/register",
-    highlighted: false,
-  },
-  {
-    name: "DocuMate Pro AI",
-    price: "Preview",
-    period: "upcoming",
-    description:
-      "Full PDF toolkit paired with AI chat, summaries, notes, and translation.",
-    features: [
-      "All Starter PDF utilities",
-      "Chat with PDF & AI summaries",
-      "AI notes & question generation",
-      "Multi-language document translation",
-    ],
-    ctaLabel: "Explore AI Roadmap",
-    to: "/#ai-features",
-    highlighted: true,
-  },
-];
 
 export default function HomePage() {
   const [selectedUpcomingTool, setSelectedUpcomingTool] = useState(null);
@@ -185,86 +151,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Pricing Preview Section (Presentation Only) */}
-      <section
-        id="pricing"
-        className="scroll-mt-20 border-t border-slate-200 bg-white py-16 sm:py-20"
-      >
-        <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-2xl text-center">
-            <span className="text-xs font-semibold tracking-wider text-violet-600 uppercase">
-              Plans Preview
-            </span>
-            <h2 className="mt-2 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
-              Simple Plans for Individuals &amp; Teams
-            </h2>
-            <p className="mt-3 text-base text-slate-600">
-              Start with essential PDF tools for free, and unlock advanced AI
-              assistance as upcoming phases roll out.
-            </p>
-          </div>
-
-          <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2">
-            {PRICING_TIERS.map((tier) => (
-              <div
-                key={tier.name}
-                className={`flex flex-col justify-between rounded-2xl border p-7 ${
-                  tier.highlighted
-                    ? "border-violet-300 bg-violet-50/30 shadow-sm"
-                    : "border-slate-200 bg-white"
-                }`}
-              >
-                <div>
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-lg font-bold text-slate-900">
-                      {tier.name}
-                    </h3>
-                    {tier.highlighted && (
-                      <span className="rounded-full bg-violet-100 px-2.5 py-0.5 text-xs font-semibold text-violet-700">
-                        AI Suite
-                      </span>
-                    )}
-                  </div>
-                  <div className="mt-4 flex items-baseline gap-2">
-                    <span className="text-3xl font-extrabold text-slate-900">
-                      {tier.price}
-                    </span>
-                    <span className="text-sm text-slate-500">
-                      / {tier.period}
-                    </span>
-                  </div>
-                  <p className="mt-3 text-sm text-slate-600">
-                    {tier.description}
-                  </p>
-                  <ul className="mt-6 space-y-2.5 text-sm text-slate-700">
-                    {tier.features.map((item) => (
-                      <li key={item} className="flex items-center gap-2.5">
-                        <Check
-                          className="h-4 w-4 shrink-0 text-blue-600"
-                          aria-hidden="true"
-                        />
-                        <span>{item}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                <div className="mt-8">
-                  <Button
-                    to={tier.to}
-                    variant={tier.highlighted ? "violet" : "outline"}
-                    size="md"
-                    className="w-full"
-                  >
-                    {tier.ctaLabel}
-                  </Button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
       {/* Call to Action */}
       <section className="px-4 py-16 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-7xl rounded-3xl bg-slate-900 px-6 py-14 text-center text-white shadow-lg sm:px-12">
@@ -286,7 +172,7 @@ export default function HomePage() {
               size="lg"
               className="border-slate-700 bg-slate-800 text-white hover:border-slate-500 hover:bg-slate-700 hover:text-white"
             >
-              Create Free Account
+              Create Account
             </Button>
           </div>
         </div>

@@ -4,9 +4,9 @@
 
 ## 1. Project Introduction
 
-**DocuMate AI** is a production-ready, AI-powered PDF management platform inspired by iLovePDF. It combines classic document utilities (merging, splitting, compressing, converting, editing, securing, and OCR) with modern AI capabilities (document chat, summarization, translation, study notes/question generation, and deep document analysis) in a modular monorepo architecture.
+**DocuMate AI** is a personal-use, AI-powered PDF workspace and document toolkit. It combines core document utilities (merging, splitting, compressing, converting, editing existing PDF text/images/pages, security/encryption, redaction, signing, and OCR) with AI capabilities (grounded PDF chat, summarization, key information extraction, NER, tables, classification, insights, action items, document comparison, structured reports, and multi-language translation) using each user's own **Bring Your Own Key (BYOK)** OpenAI API credentials.
 
-Currently, the repository implements **Phase 1: Project Architecture & Initial Setup**, establishing the foundational frontend, backend API, PostgreSQL/Supabase connectivity infrastructure, environment configuration, and security baseline.
+There are no subscription plans, pricing tiers, payment gateways, or upgrade gates; every authenticated user has full access to all document and AI tools in their personal workspace.
 
 ---
 
@@ -19,17 +19,17 @@ Currently, the repository implements **Phase 1: Project Architecture & Initial S
 
 ---
 
-## 3. Main Features Planned
+## 3. Core Capabilities
 
-- **Core PDF Utilities:** Merging, splitting, compression, format conversion, editing, and PDF security/encryption.
-- **Document Scanning & OCR:** Text extraction from scanned documents and images.
-- **AI Document Intelligence:**
-  - AI-powered PDF chat (RAG / Q&A).
-  - AI document summarization.
-  - AI multi-language translation.
-  - AI study notes and question generation.
-  - AI structured document analysis.
-- **User Experience:** User dashboards, authentication, and personal document management.
+- **Core PDF Utilities:** Upload, manage, merge, split, organize, rotate, extract, remove pages, add page numbers, compress, convert, watermark, and edit existing PDF text, images, and pages.
+- **PDF Security:** Password protection (AES-256), unlocking, metadata management, permanent redaction, and PKCS#12 cryptographic signatures and verification.
+- **Document Scanning & OCR:** Searchable PDF generation and multi-language text extraction from scanned documents and images.
+- **AI Document Intelligence (BYOK OpenAI Key):**
+  - AI-powered PDF chat with grounded page citations.
+  - AI summarization, key information extraction, NER, table extraction, and classification.
+  - AI insights, action items, document comparison, and structured multi-format reports.
+  - Multi-language PDF translation, contextual/thematic analysis, cross-language comparison, and translation history.
+- **User Experience:** Account registration and login, personal document library, and user-managed BYOK AI API key settings (`/settings/ai` and `/profile`).
 
 ---
 
@@ -345,3 +345,13 @@ When `ENVIRONMENT` is set to `development` or `staging`, interactive OpenAPI doc
 - **Customizable Reports (`POST /api/v1/ai-intelligence/generate-report` & `POST /api/v1/ai-intelligence/export-report`):** Generates 7 report types (`EXECUTIVE_SUMMARY`, `DETAILED_DOCUMENT_ANALYSIS`, `FINANCIAL_REPORT`, `LEGAL_DOCUMENT_REPORT`, `ACTION_ITEMS_REPORT`, `DOCUMENT_REVIEW_REPORT`, `CUSTOM_REPORT`) with per-section toggles, optional focus instructions, sensitive-ID masking, and verified page citations via BYOK OpenAI credentials.
 - **Workspace & Exports:** `/tools/structured-report` supporting live preview, `Copy Report`, and clean **JSON**, **TXT**, **CSV** (with formula-injection protection), and Unicode **PDF** exports.
 - **Full Documentation:** See [docs/ai_structured_reports.md](docs/ai_structured_reports.md).
+
+## 29. Advanced PDF Editor (Steps 1–6)
+
+- **Unified Workspace (`/tools/edit-pdf`):** Four integrated modes:
+  1. **Add Overlays & Drawings:** Non-destructive Phase 8 overlays plus verified bundled TrueType fonts (`Liberation Sans`/`Serif`/`Mono`, `Noto Sans`) with bold, italic, underline, alignment, line spacing, and RTL/LTR direction.
+  2. **Edit Existing Text:** `pdfjs-dist` interactive text-layer selection, target resolution, and genuine PyMuPDF redaction-based text replacement and permanent deletion (`delete_text`), preserving fonts/styles, images, and vector graphics.
+  3. **Edit Images:** Per-placement extraction, PNG/JPEG/WebP insertion, interactive drag move & handle resize, clip/permanent crop, rotation, isolated/shared replacement, and targeted deletion.
+  4. **Manage Pages:** Batched PDF.js page thumbnails, multi-page selection, drag-and-drop reordering, blank/foreign PDF insertion, deletion, rotation, duplication, extraction, splitting, and merging.
+- **Undo/Redo:** Overlay mode supports per-operation Undo/Redo; saved-document modes support lightweight saved-revision `Undo Edit` / `Redo Edit` without retaining large PDF byte arrays.
+- **Full Documentation:** See [docs/advanced_pdf_editor.md](docs/advanced_pdf_editor.md) for architecture, font embedding permissions, undo/redo scope, security limits, and known PDF compatibility limitations.

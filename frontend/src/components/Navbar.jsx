@@ -11,7 +11,6 @@ const NAV_LINKS = [
   { label: "Upload PDF", to: "/upload" },
   { label: "My Documents", to: "/documents" },
   { label: "AI Features", to: "/#ai-features" },
-  { label: "Pricing", to: "/#pricing" },
 ];
 
 export default function Navbar() {

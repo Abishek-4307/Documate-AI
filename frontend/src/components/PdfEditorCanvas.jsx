@@ -2,6 +2,8 @@ import { useRef, useState } from "react";
 import { AlertCircle, Loader2 } from "lucide-react";
 import {
   clientToNormalized,
+  DEFAULT_FONT_FAMILY,
+  getCssFontFamily,
   getOperationBounds,
   MAX_POINTS_PER_STROKE,
   moveOperation,
@@ -113,8 +115,14 @@ export default function PdfEditorCanvas({
         x: pt.x,
         y: pt.y,
         text: toolStyle.text?.trim() || "Sample text",
+        font_family: toolStyle.fontFamily || DEFAULT_FONT_FAMILY,
         font_size: toolStyle.fontSize,
         color: toolStyle.color,
+        bold: Boolean(toolStyle.bold),
+        italic: Boolean(toolStyle.italic),
+        underline: Boolean(toolStyle.underline),
+        align: toolStyle.align || "left",
+        line_spacing: toolStyle.lineSpacing ?? 1.25,
         opacity: toolStyle.opacity,
       });
       return;
@@ -279,11 +287,16 @@ export default function PdfEditorCanvas({
             page_number: pageMeta.page_number,
             ...box,
             text: toolStyle.text?.trim() || "Text box content",
+            font_family: toolStyle.fontFamily || DEFAULT_FONT_FAMILY,
             font_size: toolStyle.fontSize,
             color: toolStyle.color,
+            bold: Boolean(toolStyle.bold),
+            italic: Boolean(toolStyle.italic),
+            underline: Boolean(toolStyle.underline),
             fill_color: toolStyle.useFill ? toolStyle.fillColor : null,
             border_color: toolStyle.useBorder ? toolStyle.borderColor : null,
             border_width: toolStyle.useBorder ? toolStyle.borderWidth : 0,
+            line_spacing: toolStyle.lineSpacing ?? 1.25,
             opacity: toolStyle.opacity,
             align: toolStyle.align || "left",
           });
@@ -446,13 +459,31 @@ export default function PdfEditorCanvas({
         {op.type === "text" && (
           <text
             x={op.x * w}
-            y={Math.min(h - 2, op.y * h + op.font_size)}
+            y={Math.min(h - 2, op.y * h + op.font_size * 0.88)}
             fill={op.color}
             fillOpacity={op.opacity}
             fontSize={op.font_size}
-            fontFamily="Helvetica, Arial, sans-serif"
+            fontFamily={getCssFontFamily(op.font_family)}
+            fontWeight={op.bold ? "700" : "400"}
+            fontStyle={op.italic ? "italic" : "normal"}
+            textDecoration={op.underline ? "underline" : "none"}
+            textAnchor={
+              op.align === "center"
+                ? "middle"
+                : op.align === "right"
+                  ? "end"
+                  : "start"
+            }
           >
-            {op.text}
+            {(op.text || "").split("\n").map((line, lineIdx) => (
+              <tspan
+                key={lineIdx}
+                x={op.x * w}
+                dy={lineIdx === 0 ? 0 : op.font_size * (op.line_spacing || 1.25)}
+              >
+                {line || " "}
+              </tspan>
+            ))}
           </text>
         )}
 
@@ -480,11 +511,15 @@ export default function PdfEditorCanvas({
                   width: "100%",
                   height: "100%",
                   fontSize: `${op.font_size}px`,
-                  lineHeight: 1.25,
+                  lineHeight: op.line_spacing || 1.25,
                   color: op.color,
                   opacity: op.opacity,
                   textAlign: op.align || "left",
-                  fontFamily: "Helvetica, Arial, sans-serif",
+                  fontFamily: getCssFontFamily(op.font_family),
+                  fontWeight: op.bold ? 700 : 400,
+                  fontStyle: op.italic ? "italic" : "normal",
+                  textDecoration: op.underline ? "underline" : "none",
+                  whiteSpace: "pre-wrap",
                   overflow: "hidden",
                   wordBreak: "break-word",
                   padding: "2px 4px",

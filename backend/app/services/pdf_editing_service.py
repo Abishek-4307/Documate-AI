@@ -21,11 +21,18 @@ from app.schemas.editing import (
     ApplyEditsRequest,
     ApplyEditsResponse,
     DocumentEditingMetadataResponse,
+    EditingFontCapabilitiesResponse,
     EditingOperation,
     PdfPageMetadata,
     WatermarkPdfResponse,
     WatermarkPosition,
     WatermarkRequest,
+)
+from app.services.font_registry_service import (
+    FontRegistryError,
+    FontRegistryService,
+    UnsupportedCharactersError,
+    get_font_registry,
 )
 from app.services.pdf_conversion_service import (
     read_bounded_upload,
@@ -36,6 +43,7 @@ from app.services.pdf_organization_service import (
     resolve_page_selection,
     sanitize_output_filename,
 )
+from app.services.pdf_rich_text_service import PdfRichTextService, RichTextStyle
 from app.services.storage_service import LocalDocumentStorage
 
 logger = logging.getLogger(__name__)
@@ -85,10 +93,17 @@ class PdfEditingService:
         self,
         db: Session,
         storage: LocalDocumentStorage | None = None,
+        font_registry: FontRegistryService | None = None,
     ) -> None:
         self.db = db
         self.repo = DocumentRepository(db)
         self.storage = storage or LocalDocumentStorage()
+        self.font_registry = font_registry or get_font_registry()
+        self.rich_text_service = PdfRichTextService(font_registry=self.font_registry)
+
+    def get_font_capabilities(self) -> EditingFontCapabilitiesResponse:
+        """Return verified bundled font families and runtime script fallback availability."""
+        return EditingFontCapabilitiesResponse(**self.font_registry.get_capabilities_payload())
 
     def _load_validated_owned_pdf(
         self,
@@ -216,6 +231,16 @@ class PdfEditingService:
                     )
         except HTTPException:
             raise
+        except UnsupportedCharactersError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail=str(exc),
+            ) from exc
+        except (FontRegistryError, ValueError) as exc:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=str(exc),
+            ) from exc
         except Exception as exc:
             logger.warning(
                 "Failed extracting PDF editing metadata for doc=%s (%s)",
@@ -298,6 +323,16 @@ class PdfEditingService:
                 )
         except HTTPException:
             raise
+        except UnsupportedCharactersError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail=str(exc),
+            ) from exc
+        except (FontRegistryError, ValueError) as exc:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=str(exc),
+            ) from exc
         except Exception as exc:
             logger.warning(
                 "Failed rendering PDF preview doc=%s page=%s (%s)",
@@ -312,22 +347,29 @@ class PdfEditingService:
 
         return png_bytes, meta, effective_dpi
 
-    @staticmethod
-    def _apply_operation_to_page(page: pymupdf.Page, op: EditingOperation) -> None:
+    def _apply_operation_to_page(self, page: pymupdf.Page, op: EditingOperation) -> None:
         """Render one validated editing operation onto a PyMuPDF visual page rect."""
         rect = page.rect
 
         if op.type == "text":
-            px = rect.x0 + op.x * rect.width
-            py = min(rect.y1 - 2.0, rect.y0 + op.y * rect.height + op.font_size)
-            page.insert_text(
-                pymupdf.Point(px, py),
-                op.text,
-                fontsize=op.font_size,
-                fontname="helv",
-                color=hex_to_rgb(op.color),
-                fill_opacity=op.opacity,
-                overlay=True,
+            style = RichTextStyle(
+                font_family=op.font_family,
+                font_size=op.font_size,
+                color=op.color,
+                bold=op.bold,
+                italic=op.italic,
+                underline=op.underline,
+                align=op.align,
+                line_spacing=op.line_spacing,
+                opacity=op.opacity,
+                text_direction=op.text_direction,
+            )
+            self.rich_text_service.insert_text_at_position(
+                page,
+                x=op.x,
+                y=op.y,
+                text=op.text,
+                style=style,
             )
             return
 
@@ -345,15 +387,26 @@ class PdfEditingService:
                     fill_opacity=op.opacity,
                 )
                 shape.commit(overlay=True)
-            page.insert_textbox(
-                target_rect,
-                op.text,
-                fontsize=op.font_size,
-                fontname="helv",
-                color=hex_to_rgb(op.color),
-                fill_opacity=op.opacity,
-                align=TEXT_ALIGN_MAP[op.align],
-                overlay=True,
+            style = RichTextStyle(
+                font_family=op.font_family,
+                font_size=op.font_size,
+                color=op.color,
+                bold=op.bold,
+                italic=op.italic,
+                underline=op.underline,
+                align=op.align,
+                line_spacing=op.line_spacing,
+                opacity=op.opacity,
+                text_direction=op.text_direction,
+            )
+            self.rich_text_service.insert_textbox(
+                page,
+                x=op.x,
+                y=op.y,
+                width=op.width,
+                height=op.height,
+                text=op.text,
+                style=style,
             )
             return
 
@@ -448,6 +501,16 @@ class PdfEditingService:
                 edited_bytes = fitz_doc.tobytes(deflate=True)
         except HTTPException:
             raise
+        except UnsupportedCharactersError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail=str(exc),
+            ) from exc
+        except (FontRegistryError, ValueError) as exc:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=str(exc),
+            ) from exc
         except Exception as exc:
             logger.warning(
                 "Failed applying PDF edits doc=%s (%s)",
@@ -727,6 +790,16 @@ class PdfEditingService:
                 watermarked_bytes = fitz_doc.tobytes(deflate=True)
         except HTTPException:
             raise
+        except UnsupportedCharactersError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail=str(exc),
+            ) from exc
+        except (FontRegistryError, ValueError) as exc:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=str(exc),
+            ) from exc
         except Exception as exc:
             logger.warning(
                 "Failed applying watermark doc=%s (%s)",

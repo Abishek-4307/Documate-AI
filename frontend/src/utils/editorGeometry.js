@@ -5,6 +5,36 @@
 export const MAX_OPERATIONS = 500;
 export const MAX_POINTS_PER_STROKE = 2000;
 
+export const DEFAULT_FONT_FAMILY = "liberation_sans";
+
+export const FONT_FAMILY_OPTIONS = [
+  {
+    family_id: "liberation_sans",
+    display_name: "Liberation Sans",
+    css_stack: '"Liberation Sans", Arial, Helvetica, sans-serif',
+  },
+  {
+    family_id: "liberation_serif",
+    display_name: "Liberation Serif",
+    css_stack: '"Liberation Serif", "Times New Roman", Times, serif',
+  },
+  {
+    family_id: "liberation_mono",
+    display_name: "Liberation Mono",
+    css_stack: '"Liberation Mono", "Courier New", Courier, monospace',
+  },
+  {
+    family_id: "noto_sans",
+    display_name: "Noto Sans",
+    css_stack: '"Noto Sans", "Liberation Sans", Arial, sans-serif',
+  },
+];
+
+export function getCssFontFamily(familyId) {
+  const match = FONT_FAMILY_OPTIONS.find((item) => item.family_id === familyId);
+  return match ? match.css_stack : FONT_FAMILY_OPTIONS[0].css_stack;
+}
+
 export function clampUnit(value) {
   if (!Number.isFinite(value)) return 0;
   return Math.min(1, Math.max(0, Number(value.toFixed(5))));
@@ -186,8 +216,14 @@ export function buildApplyEditsPayload(documentId, operations, outputFilename) {
         x: op.x,
         y: op.y,
         text: op.text,
+        font_family: op.font_family || DEFAULT_FONT_FAMILY,
         font_size: op.font_size,
         color: op.color,
+        bold: Boolean(op.bold),
+        italic: Boolean(op.italic),
+        underline: Boolean(op.underline),
+        align: op.align || "left",
+        line_spacing: op.line_spacing ?? 1.25,
         opacity: op.opacity,
       };
     }
@@ -200,11 +236,16 @@ export function buildApplyEditsPayload(documentId, operations, outputFilename) {
         width: op.width,
         height: op.height,
         text: op.text,
+        font_family: op.font_family || DEFAULT_FONT_FAMILY,
         font_size: op.font_size,
         color: op.color,
+        bold: Boolean(op.bold),
+        italic: Boolean(op.italic),
+        underline: Boolean(op.underline),
         fill_color: op.fill_color || null,
         border_color: op.border_color || null,
         border_width: op.border_width ?? 1,
+        line_spacing: op.line_spacing ?? 1.25,
         opacity: op.opacity,
         align: op.align || "left",
       };
