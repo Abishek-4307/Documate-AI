@@ -92,3 +92,9 @@ class Document(Base):
         cascade="all, delete-orphan",
         passive_deletes=True,
     )
+    research_session_links = relationship(
+        "ResearchSessionDocument",
+        back_populates="document",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )

@@ -100,4 +100,10 @@ class User(Base):
         cascade="all, delete-orphan",
         passive_deletes=True,
     )
+    research_sessions = relationship(
+        "ResearchSession",
+        back_populates="owner",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
 

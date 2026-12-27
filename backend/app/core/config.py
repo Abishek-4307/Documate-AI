@@ -80,6 +80,25 @@ class Settings(BaseSettings):
     AI_CHAT_RATE_LIMIT_REQUESTS: int = Field(default=20, ge=1, le=300)
     AI_CHAT_RATE_LIMIT_WINDOW_SECONDS: int = Field(default=60, ge=10, le=3600)
 
+    # AI Multi-Step Reasoning Settings (Phase 14 Task 3)
+    AI_REASONING_MAX_STEPS: int = Field(default=5, ge=1, le=8)
+    AI_REASONING_MAX_SUBQUESTIONS: int = Field(default=5, ge=1, le=8)
+    AI_REASONING_MAX_RETRIEVAL_ATTEMPTS_PER_STEP: int = Field(default=2, ge=1, le=3)
+    AI_REASONING_MAX_TOTAL_CHUNKS: int = Field(default=24, ge=5, le=40)
+    AI_REASONING_MAX_CONTEXT_CHARS: int = Field(default=20000, ge=4000, le=36000)
+    AI_REASONING_MAX_LLM_CALLS: int = Field(default=6, ge=2, le=12)
+    AI_REASONING_MAX_EXECUTION_SECONDS: float = Field(default=90.0, ge=10.0, le=240.0)
+
+    # AI Document Synthesis & PDF Report Generation (Phase 14 Task 4)
+    AI_REPORT_MAX_SECTIONS: int = Field(default=20, ge=2, le=20)
+    AI_REPORT_MAX_PAGES: int = Field(default=100, ge=5, le=100)
+    AI_REPORT_MAX_CONTENT_CHARS: int = Field(default=120000, ge=5000, le=300000)
+    AI_REPORT_MAX_TABLE_ROWS: int = Field(default=40, ge=2, le=80)
+    AI_REPORT_MAX_TABLE_COLS: int = Field(default=8, ge=2, le=12)
+    AI_REPORT_MAX_INSTRUCTIONS_CHARS: int = Field(default=2000, ge=20, le=5000)
+    AI_REPORT_MAX_AI_CALLS: int = Field(default=5, ge=2, le=10)
+    AI_REPORT_MAX_EXECUTION_SECONDS: float = Field(default=120.0, ge=15.0, le=300.0)
+
     @field_validator("ENVIRONMENT", mode="before")
     @classmethod
     def normalize_environment(cls, value: str) -> str:

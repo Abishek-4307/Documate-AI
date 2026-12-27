@@ -355,3 +355,11 @@ When `ENVIRONMENT` is set to `development` or `staging`, interactive OpenAPI doc
   4. **Manage Pages:** Batched PDF.js page thumbnails, multi-page selection, drag-and-drop reordering, blank/foreign PDF insertion, deletion, rotation, duplication, extraction, splitting, and merging.
 - **Undo/Redo:** Overlay mode supports per-operation Undo/Redo; saved-document modes support lightweight saved-revision `Undo Edit` / `Redo Edit` without retaining large PDF byte arrays.
 - **Full Documentation:** See [docs/advanced_pdf_editor.md](docs/advanced_pdf_editor.md) for architecture, font embedding permissions, undo/redo scope, security limits, and known PDF compatibility limitations.
+
+## 30. Multi-Document Research, Deep Reasoning & PDF Report Synthesis (Phase 14 — Tasks 2, 3 & 4)
+
+- **Multi-PDF Research Workspaces (`/api/v1/ai-research`):** Create and manage persistent research sessions across **2–10** owned PDFs (`research_sessions`, `research_session_documents`, `research_messages` in migration `20261227_0006`).
+- **Standard RAG & Deep Multi-Step Reasoning:** Supports `reasoning_mode="standard"` and `reasoning_mode="deep"` (`MultiStepReasoningEngine` with question decomposition, acyclic step planning, iterative/adaptive balanced retrieval, conflict & gap evaluation, cross-document synthesis, and bounded execution limits in `Settings`), reusing Phase 11 `DocumentChunk` vectors, OCR fallback, `AiChatService.resolve_user_ai_provider` BYOK credentials, and `ai_chat_rate_limiter`.
+- **AI Document Synthesis & Searchable PDF Generator (`/sessions/{id}/reports`):** Plans, collects multi-document evidence, validates numbered `[N]` citations, renders searchable Unicode/RTL PDFs using verified `FontRegistryService` fonts across 5 templates (`executive`, `comprehensive_research`, `comparison`, `technical`, `academic`), and persists generated PDFs cleanly into the user's Document Library without touching source PDFs.
+- **Lifecycle-Safe Citations:** Validates citations strictly against retrieved DB chunks; detaching a PDF preserves session/messages, and permanently deleting a PDF scrubs `excerpt` (`null`) and `preview_available` (`false`) at read time.
+- **Full Documentation:** See [docs/ai_multi_document_research.md](docs/ai_multi_document_research.md) for schema, endpoints, reasoning pipeline, PDF templates, limits, and known limitations.
