@@ -363,3 +363,9 @@ When `ENVIRONMENT` is set to `development` or `staging`, interactive OpenAPI doc
 - **AI Document Synthesis & Searchable PDF Generator (`/sessions/{id}/reports`):** Plans, collects multi-document evidence, validates numbered `[N]` citations, renders searchable Unicode/RTL PDFs using verified `FontRegistryService` fonts across 5 templates (`executive`, `comprehensive_research`, `comparison`, `technical`, `academic`), and persists generated PDFs cleanly into the user's Document Library without touching source PDFs.
 - **Lifecycle-Safe Citations:** Validates citations strictly against retrieved DB chunks; detaching a PDF preserves session/messages, and permanently deleting a PDF scrubs `excerpt` (`null`) and `preview_available` (`false`) at read time.
 - **Full Documentation:** See [docs/ai_multi_document_research.md](docs/ai_multi_document_research.md) for schema, endpoints, reasoning pipeline, PDF templates, limits, and known limitations.
+
+## 31. AI Workflow Automation Engine (Phase 14 — Task 5)
+
+- **Controlled Workflow Pipelines (`/api/v1/ai-workflows`):** Define, enable/disable, update, execute, cancel, and audit ordered multi-step AI workflows (`document_indexing`, `document_analysis`, `research_qa`, `deep_reasoning`, `document_comparison`, `report_generation`) across owned research sessions (`ai_workflows`, `ai_workflow_steps`, `workflow_executions`, `workflow_execution_steps` in migration `20261227_0007`, awaiting `alembic upgrade`).
+- **Execution Safety & Isolation:** Reuses user BYOK credentials (`resolve_user_ai_provider`), forbids embedded API keys in configs, isolates interactive Q&A chat history (`_persist_messages=False` on intermediate steps), enforces per-user concurrency (`429`), session locking (`409`), retry/time/AI-call bounds, and lifecycle-safe execution history when PDFs or sessions are deleted.
+- **Full Documentation:** See [docs/ai_workflows.md](docs/ai_workflows.md).

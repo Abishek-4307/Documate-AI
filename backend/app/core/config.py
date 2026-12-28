@@ -99,6 +99,15 @@ class Settings(BaseSettings):
     AI_REPORT_MAX_AI_CALLS: int = Field(default=5, ge=2, le=10)
     AI_REPORT_MAX_EXECUTION_SECONDS: float = Field(default=120.0, ge=15.0, le=300.0)
 
+    # AI Workflow Automation Engine Settings (Phase 14 Task 5)
+    AI_WORKFLOW_MAX_STEPS: int = Field(default=6, ge=1, le=12)
+    AI_WORKFLOW_MAX_EXECUTION_SECONDS: float = Field(default=180.0, ge=15.0, le=600.0)
+    AI_WORKFLOW_MAX_AI_CALLS: int = Field(default=10, ge=2, le=30)
+    AI_WORKFLOW_MAX_CONCURRENT_PER_USER: int = Field(default=2, ge=1, le=10)
+    AI_WORKFLOW_MAX_RETRIES: int = Field(default=1, ge=0, le=3)
+    AI_WORKFLOW_MAX_OUTPUT_CHARS: int = Field(default=50000, ge=2000, le=200000)
+    AI_WORKFLOW_MAX_CONFIG_BYTES: int = Field(default=16384, ge=1024, le=65536)
+
     @field_validator("ENVIRONMENT", mode="before")
     @classmethod
     def normalize_environment(cls, value: str) -> str:

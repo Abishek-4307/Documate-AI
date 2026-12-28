@@ -459,6 +459,9 @@ class AiReportSynthesisService:
         session_id: uuid.UUID,
         payload: GenerateResearchReportRequest,
         current_user: User,
+        _skip_session_lock: bool = False,
+        _skip_rate_limit: bool = False,
+        _target_document_ids: list[uuid.UUID] | None = None,
     ) -> GeneratedResearchReportResponse:
         """Synthesize evidence across a research session, render a PDF, and persist cleanly."""
         session = self._require_owned_session(session_id, current_user)
@@ -472,12 +475,25 @@ class AiReportSynthesisService:
                 detail="This research session has no attached PDF documents.",
             )
 
+        if _target_document_ids is not None:
+            target_set = set(_target_document_ids)
+            attached_map = {doc.id: row for row in attached_rows for _, doc, _ in [row]}
+            if not target_set or not target_set.issubset(attached_map.keys()):
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="One or more referenced documents are not attached to this research session.",
+                )
+            attached_rows = [attached_map[did] for did in _target_document_ids if did in attached_map]
+
         lock_key = f"{current_user.id}:{session.id}"
-        if not reasoning_execution_coordinator.try_acquire(lock_key):
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="Another deep reasoning or report generation task is running for this session.",
-            )
+        acquired_lock = False
+        if not _skip_session_lock:
+            acquired_lock = reasoning_execution_coordinator.try_acquire(lock_key)
+            if not acquired_lock:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail="Another deep reasoning or report generation task is running for this session.",
+                )
 
         try:
             return await self._execute_report_generation(
@@ -485,9 +501,11 @@ class AiReportSynthesisService:
                 attached_rows=attached_rows,
                 payload=payload,
                 current_user=current_user,
+                skip_rate_limit=_skip_rate_limit,
             )
         finally:
-            reasoning_execution_coordinator.release(lock_key)
+            if acquired_lock:
+                reasoning_execution_coordinator.release(lock_key)
 
     async def _execute_report_generation(
         self,
@@ -496,6 +514,7 @@ class AiReportSynthesisService:
         attached_rows: list,
         payload: GenerateResearchReportRequest,
         current_user: User,
+        skip_rate_limit: bool = False,
     ) -> GeneratedResearchReportResponse:
         started = time.monotonic()
         budget = _ExecutionBudget(
@@ -504,7 +523,8 @@ class AiReportSynthesisService:
             max_llm_calls=settings.AI_REPORT_MAX_AI_CALLS,
         )
 
-        ai_chat_rate_limiter.check_and_record(f"ai:{current_user.id}")
+        if not skip_rate_limit:
+            ai_chat_rate_limiter.check_and_record(f"ai:{current_user.id}")
         provider = self._chat_service.resolve_user_ai_provider(current_user)
 
         warnings: list[str] = []

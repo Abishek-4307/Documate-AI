@@ -4,7 +4,9 @@ import { AuthProvider } from "./context/AuthContext";
 import MainLayout from "./layouts/MainLayout";
 import ActionItemsPage from "./pages/ActionItemsPage";
 import AiPdfChatPage from "./pages/AiPdfChatPage";
+import AiResearchPage from "./pages/AiResearchPage";
 import AiSettingsPage from "./pages/AiSettingsPage";
+import AiWorkflowsPage from "./pages/AiWorkflowsPage";
 import AiSummarizerPage from "./pages/AiSummarizerPage";
 import AllToolsPage from "./pages/AllToolsPage";
 import ClassifyDocumentPage from "./pages/ClassifyDocumentPage";
@@ -210,6 +212,22 @@ export default function App() {
               element={
                 <ProtectedRoute>
                   <AiPdfChatPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/tools/ai-research"
+              element={
+                <ProtectedRoute>
+                  <AiResearchPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/tools/ai-workflows"
+              element={
+                <ProtectedRoute>
+                  <AiWorkflowsPage />
                 </ProtectedRoute>
               }
             />

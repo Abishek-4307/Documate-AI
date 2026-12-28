@@ -368,6 +368,26 @@ export const TOOL_CATEGORIES = [
         accent: "violet",
       },
       {
+        id: "ai-research",
+        name: "Multi-Doc Research & Reports",
+        description:
+          "Research 2–10 PDFs with Standard or Deep Reasoning, inspect citations, and synthesize PDF reports.",
+        icon: "BookOpen",
+        route: "/tools/ai-research",
+        popular: true,
+        accent: "blue",
+      },
+      {
+        id: "ai-workflows",
+        name: "AI Workflow Automation",
+        description:
+          "Automate repeatable multi-step AI pipelines across PDFs and inspect step execution history.",
+        icon: "Workflow",
+        route: "/tools/ai-workflows",
+        popular: false,
+        accent: "violet",
+      },
+      {
         id: "ai-pdf-summarizer",
         name: "AI PDF Summarizer",
         description:
@@ -676,6 +696,22 @@ export const AI_FEATURES = [
       "Identify clauses, key entities, obligations, and structural insights automatically across your documents.",
     icon: "ScanSearch",
     route: "/tools/extract-pdf-information",
+  },
+  {
+    id: "multi-document-research",
+    title: "Multi-Doc Research & Reports",
+    description:
+      "Analyze 2–10 PDFs with deep multi-step reasoning, interactive citations, and searchable PDF report synthesis.",
+    icon: "BookOpen",
+    route: "/tools/ai-research",
+  },
+  {
+    id: "ai-workflow-automation",
+    title: "AI Workflow Automation",
+    description:
+      "Design ordered multi-step AI pipelines combining indexing, reasoning, comparison, and report generation.",
+    icon: "Workflow",
+    route: "/tools/ai-workflows",
   },
 ];
 

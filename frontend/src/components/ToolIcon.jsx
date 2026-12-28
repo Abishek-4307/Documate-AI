@@ -1,4 +1,5 @@
 import {
+  BookOpen,
   BrainCircuit,
   EyeOff,
   FileMinus,
@@ -35,10 +36,12 @@ import {
   Table,
   Tags,
   Unlock,
+  Workflow,
   Zap,
 } from "lucide-react";
 
 const ICON_MAP = {
+  BookOpen,
   BrainCircuit,
   EyeOff,
   FileMinus,
@@ -75,6 +78,7 @@ const ICON_MAP = {
   Table,
   Tags,
   Unlock,
+  Workflow,
   Zap,
 };
 

@@ -986,4 +986,239 @@ export async function clearTranslationHistory() {
   return response.data;
 }
 
+// ---------------------------------------------------------------------------
+// Phase 14 (Tasks 2–4): Multi-Document Research & PDF Report Synthesis
+// ---------------------------------------------------------------------------
+
+export async function createResearchSession(payload) {
+  const response = await apiClient.post("/ai-research/sessions", payload, {
+    timeout: 30000,
+  });
+  return response.data;
+}
+
+export async function listResearchSessions({
+  page = 1,
+  pageSize = 20,
+  documentId,
+  status,
+} = {}) {
+  const params = { page, page_size: pageSize };
+  if (documentId) params.document_id = documentId;
+  if (status) params.status = status;
+
+  const response = await apiClient.get("/ai-research/sessions", {
+    params,
+    timeout: 30000,
+  });
+  return response.data;
+}
+
+export async function getResearchSession(sessionId) {
+  const response = await apiClient.get(`/ai-research/sessions/${sessionId}`, {
+    timeout: 30000,
+  });
+  return response.data;
+}
+
+export async function updateResearchSession(sessionId, payload) {
+  const response = await apiClient.patch(
+    `/ai-research/sessions/${sessionId}`,
+    payload,
+    { timeout: 30000 }
+  );
+  return response.data;
+}
+
+export async function deleteResearchSession(sessionId) {
+  const response = await apiClient.delete(`/ai-research/sessions/${sessionId}`, {
+    timeout: 30000,
+  });
+  return response.data;
+}
+
+export async function attachResearchDocuments(sessionId, documentIds) {
+  const response = await apiClient.post(
+    `/ai-research/sessions/${sessionId}/documents`,
+    { document_ids: documentIds },
+    { timeout: 30000 }
+  );
+  return response.data;
+}
+
+export async function detachResearchDocument(sessionId, documentId) {
+  const response = await apiClient.delete(
+    `/ai-research/sessions/${sessionId}/documents/${documentId}`,
+    { timeout: 30000 }
+  );
+  return response.data;
+}
+
+export async function listResearchMessages(
+  sessionId,
+  { page = 1, pageSize = 20, sortOrder = "asc" } = {}
+) {
+  const response = await apiClient.get(
+    `/ai-research/sessions/${sessionId}/messages`,
+    {
+      params: {
+        page,
+        page_size: pageSize,
+        sort_order: sortOrder,
+      },
+      timeout: 30000,
+    }
+  );
+  return response.data;
+}
+
+export async function askResearchQuestion(sessionId, payload) {
+  const response = await apiClient.post(
+    `/ai-research/sessions/${sessionId}/messages`,
+    payload,
+    { timeout: 180000 }
+  );
+  return response.data;
+}
+
+export async function generateResearchReport(sessionId, payload) {
+  const response = await apiClient.post(
+    `/ai-research/sessions/${sessionId}/reports`,
+    payload,
+    { timeout: 180000 }
+  );
+  return response.data;
+}
+
+export async function listResearchReports(
+  sessionId,
+  { page = 1, pageSize = 20 } = {}
+) {
+  const response = await apiClient.get(
+    `/ai-research/sessions/${sessionId}/reports`,
+    {
+      params: { page, page_size: pageSize },
+      timeout: 30000,
+    }
+  );
+  return response.data;
+}
+
+// ---------------------------------------------------------------------------
+// Phase 14 (Tasks 5 & 7): AI Workflow Automation Engine
+// ---------------------------------------------------------------------------
+
+export async function createWorkflow(payload) {
+  const response = await apiClient.post("/ai-workflows", payload, {
+    timeout: 30000,
+  });
+  return response.data;
+}
+
+export async function listWorkflows({
+  page = 1,
+  pageSize = 20,
+  isEnabled,
+} = {}) {
+  const params = { page, page_size: pageSize };
+  if (typeof isEnabled === "boolean") {
+    params.is_enabled = isEnabled;
+  }
+  const response = await apiClient.get("/ai-workflows", {
+    params,
+    timeout: 30000,
+  });
+  return response.data;
+}
+
+export async function getWorkflow(workflowId) {
+  const response = await apiClient.get(`/ai-workflows/${workflowId}`, {
+    timeout: 30000,
+  });
+  return response.data;
+}
+
+export async function updateWorkflow(workflowId, payload) {
+  const response = await apiClient.patch(`/ai-workflows/${workflowId}`, payload, {
+    timeout: 30000,
+  });
+  return response.data;
+}
+
+export async function enableWorkflow(workflowId) {
+  const response = await apiClient.post(`/ai-workflows/${workflowId}/enable`, null, {
+    timeout: 30000,
+  });
+  return response.data;
+}
+
+export async function disableWorkflow(workflowId) {
+  const response = await apiClient.post(
+    `/ai-workflows/${workflowId}/disable`,
+    null,
+    { timeout: 30000 }
+  );
+  return response.data;
+}
+
+export async function deleteWorkflow(workflowId) {
+  const response = await apiClient.delete(`/ai-workflows/${workflowId}`, {
+    timeout: 30000,
+  });
+  return response.data;
+}
+
+export async function executeWorkflow(workflowId, payload) {
+  const response = await apiClient.post(
+    `/ai-workflows/${workflowId}/execute`,
+    payload,
+    { timeout: 240000 }
+  );
+  return response.data;
+}
+
+export async function listWorkflowExecutions({
+  page = 1,
+  pageSize = 20,
+  workflowId,
+  researchSessionId,
+  status,
+} = {}) {
+  const params = { page, page_size: pageSize };
+  if (workflowId) params.workflow_id = workflowId;
+  if (researchSessionId) params.research_session_id = researchSessionId;
+  if (status) params.status = status;
+
+  const response = await apiClient.get("/ai-workflows/executions", {
+    params,
+    timeout: 30000,
+  });
+  return response.data;
+}
+
+export async function getWorkflowExecution(executionId) {
+  const response = await apiClient.get(
+    `/ai-workflows/executions/${executionId}`,
+    { timeout: 30000 }
+  );
+  return response.data;
+}
+
+export async function getWorkflowExecutionProgress(executionId) {
+  const response = await apiClient.get(
+    `/ai-workflows/executions/${executionId}/progress`,
+    { timeout: 30000 }
+  );
+  return response.data;
+}
+
+export async function cancelWorkflowExecution(executionId) {
+  const response = await apiClient.post(
+    `/ai-workflows/executions/${executionId}/cancel`,
+    null,
+    { timeout: 30000 }
+  );
+  return response.data;
+}
+
 export default apiClient;

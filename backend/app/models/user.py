@@ -106,4 +106,16 @@ class User(Base):
         cascade="all, delete-orphan",
         passive_deletes=True,
     )
+    ai_workflows = relationship(
+        "AiWorkflow",
+        back_populates="owner",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+    workflow_executions = relationship(
+        "WorkflowExecution",
+        back_populates="owner",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
 

@@ -26,6 +26,18 @@ export default function CitedPagePreviewModal({ citation, onClose }) {
       return undefined;
     }
 
+    if (
+      citation.preview_available === false ||
+      citation.document_available === false
+    ) {
+      setImageUrl("");
+      setIsLoading(false);
+      setPreviewError(
+        "The source PDF has been deleted or detached, so page preview is no longer available."
+      );
+      return undefined;
+    }
+
     let cancelled = false;
     let objectUrl = "";
 
@@ -128,7 +140,8 @@ export default function CitedPagePreviewModal({ citation, onClose }) {
               </span>
             </div>
             <blockquote className="mt-3 rounded-xl border border-slate-200 bg-white p-4 text-sm leading-relaxed text-slate-700 shadow-2xs">
-              {citation.excerpt}
+              {citation.excerpt ||
+                "Excerpt unavailable because the source document is no longer stored."}
             </blockquote>
           </div>
 

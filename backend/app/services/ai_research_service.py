@@ -18,7 +18,7 @@ from app.models.ai_chat import DocumentChunk, DocumentIndexStatus
 from app.models.ai_research import ResearchMessage, ResearchSession
 from app.models.document import Document
 from app.models.user import User
-from app.repositories.ai_research_repository import AiResearchRepository
+from app.repositories.ai_research_repository import AiResearchRepository, utc_now
 from app.schemas.ai_chat import DocumentIndexRequest
 from app.schemas.ai_research import (
     AskResearchQuestionRequest,
@@ -647,6 +647,11 @@ class AiResearchService:
         session_id: uuid.UUID,
         payload: AskResearchQuestionRequest,
         current_user: User,
+        *,
+        _skip_session_lock: bool = False,
+        _skip_rate_limit: bool = False,
+        _persist_messages: bool = True,
+        _target_document_ids: list[uuid.UUID] | None = None,
     ) -> AskResearchQuestionResponse:
         """Execute multi-document RAG indexing, balanced ranking, synthesis, and persistence."""
         session = self._require_owned_session(session_id, current_user)
@@ -660,9 +665,19 @@ class AiResearchService:
                 detail="This research session has no attached PDF documents.",
             )
 
+        if _target_document_ids is not None:
+            target_set = set(_target_document_ids)
+            attached_map = {doc.id: row for row in attached_rows for _, doc, _ in [row]}
+            if not target_set or not target_set.issubset(attached_map.keys()):
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="One or more referenced documents are not attached to this research session.",
+                )
+            attached_rows = [attached_map[did] for did in _target_document_ids if did in attached_map]
+
         lock_key = f"{current_user.id}:{session.id}"
         acquired_deep_lock = False
-        if payload.reasoning_mode == "deep":
+        if payload.reasoning_mode == "deep" and not _skip_session_lock:
             acquired_deep_lock = reasoning_execution_coordinator.try_acquire(lock_key)
             if not acquired_deep_lock:
                 raise HTTPException(
@@ -676,6 +691,8 @@ class AiResearchService:
                 attached_rows=attached_rows,
                 payload=payload,
                 current_user=current_user,
+                skip_rate_limit=_skip_rate_limit,
+                persist_messages=_persist_messages,
             )
         finally:
             if acquired_deep_lock:
@@ -688,9 +705,12 @@ class AiResearchService:
         attached_rows: list,
         payload: AskResearchQuestionRequest,
         current_user: User,
+        skip_rate_limit: bool = False,
+        persist_messages: bool = True,
     ) -> AskResearchQuestionResponse:
         """Run either standard RAG synthesis or deep multi-step reasoning and persist turn."""
-        ai_chat_rate_limiter.check_and_record(f"ai:{current_user.id}")
+        if not skip_rate_limit:
+            ai_chat_rate_limiter.check_and_record(f"ai:{current_user.id}")
         provider = self._chat_service.resolve_user_ai_provider(current_user)
 
         warnings: list[str] = []
@@ -867,17 +887,44 @@ class AiResearchService:
             }
 
         auto_title = payload.question.strip().splitlines()[0][:72]
-        user_msg, assistant_msg = self.repo.append_qa_messages(
-            session=session,
-            user_id=current_user.id,
-            question=payload.question,
-            answer=answer,
-            citations=stored_citations,
-            response_metadata=metadata,
-            model_used=model_used,
-            insufficient_evidence=insufficient,
-            auto_title=auto_title,
-        )
+        if persist_messages:
+            user_msg, assistant_msg = self.repo.append_qa_messages(
+                session=session,
+                user_id=current_user.id,
+                question=payload.question,
+                answer=answer,
+                citations=stored_citations,
+                response_metadata=metadata,
+                model_used=model_used,
+                insufficient_evidence=insufficient,
+                auto_title=auto_title,
+            )
+        else:
+            now = utc_now()
+            user_msg = ResearchMessage(
+                id=uuid.uuid4(),
+                session_id=session.id,
+                user_id=current_user.id,
+                role="user",
+                content=payload.question,
+                citations=None,
+                response_metadata=None,
+                model_used=None,
+                insufficient_evidence=False,
+                created_at=now,
+            )
+            assistant_msg = ResearchMessage(
+                id=uuid.uuid4(),
+                session_id=session.id,
+                user_id=current_user.id,
+                role="assistant",
+                content=answer,
+                citations=stored_citations,
+                response_metadata=metadata,
+                model_used=model_used,
+                insufficient_evidence=insufficient,
+                created_at=now,
+            )
 
         attached_ids = {doc.id for _, doc, _ in attached_rows}
         serialized_pair, _ = self._serialize_messages_with_sanitized_citations(
