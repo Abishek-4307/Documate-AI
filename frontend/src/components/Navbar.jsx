@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FileText, KeyRound, LogOut, Menu, User, X } from "lucide-react";
+import { FileText, History, KeyRound, LayoutDashboard, LogOut, Menu, User, X } from "lucide-react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import Button from "./Button";
@@ -74,6 +74,32 @@ export default function Navbar() {
         <div className="hidden items-center gap-3 md:flex">
           {isAuthenticated ? (
             <>
+              <NavLink
+                to="/dashboard"
+                className={({ isActive }) =>
+                  `inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-sm font-semibold transition-colors ${
+                    isActive
+                      ? "bg-blue-50 text-blue-700"
+                      : "text-slate-700 hover:bg-slate-100 hover:text-blue-600"
+                  }`
+                }
+              >
+                <LayoutDashboard className="h-4 w-4 text-blue-600" aria-hidden="true" />
+                <span>Dashboard</span>
+              </NavLink>
+              <NavLink
+                to="/history"
+                className={({ isActive }) =>
+                  `inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-sm font-semibold transition-colors ${
+                    isActive
+                      ? "bg-violet-50 text-violet-700"
+                      : "text-slate-700 hover:bg-slate-100 hover:text-violet-700"
+                  }`
+                }
+              >
+                <History className="h-4 w-4 text-violet-600" aria-hidden="true" />
+                <span>History</span>
+              </NavLink>
               <Link
                 to="/settings/ai"
                 className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100 hover:text-violet-700"

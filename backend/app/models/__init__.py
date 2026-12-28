@@ -22,6 +22,7 @@ from app.models.ai_workflow import (
     WorkflowExecution,
     WorkflowExecutionStep,
 )
+from app.models.dashboard import DocumentFolder, UserActivityLog
 from app.models.document import Document
 from app.models.user import User
 
@@ -32,6 +33,7 @@ __all__ = [
     "ChatSession",
     "Document",
     "DocumentChunk",
+    "DocumentFolder",
     "DocumentIndexStatus",
     "ResearchMessage",
     "ResearchSession",
@@ -39,6 +41,7 @@ __all__ = [
     "TranslationHistoryPreference",
     "TranslationHistoryRecord",
     "User",
+    "UserActivityLog",
     "UserAiConfig",
     "WorkflowExecution",
     "WorkflowExecutionStep",

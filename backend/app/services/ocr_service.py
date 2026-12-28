@@ -1211,6 +1211,20 @@ class OcrService:
                 file_size=len(output_bytes),
                 mime_type="application/pdf",
                 page_count=validated_pages,
+                is_generated=True,
+                source_tool="ocr",
+            )
+            from app.services.activity_recorder import record_activity_safe
+
+            record_activity_safe(
+                self.repo.db,
+                user_id=current_user.id,
+                event_type="ocr_searchable_pdf",
+                category="ocr",
+                title=f"OCR Searchable PDF: {saved_doc.original_filename}",
+                description=f"Generated searchable OCR PDF '{saved_doc.original_filename}' ({validated_pages} page(s)).",
+                document_id=saved_doc.id,
+                target_route="/documents",
             )
         except SQLAlchemyError as exc:
             self.repo.db.rollback()

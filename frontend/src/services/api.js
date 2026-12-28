@@ -157,10 +157,48 @@ export async function uploadMultiplePdfs(files, onUploadProgress) {
   return response.data;
 }
 
-export async function listDocuments({ page = 1, pageSize = 10 } = {}) {
-  const response = await apiClient.get("/documents/", {
-    params: { page, page_size: pageSize },
-  });
+export async function listDocuments({
+  page = 1,
+  pageSize = 10,
+  search,
+  fileType,
+  origin,
+  favoritesOnly,
+  folderId,
+  rootOnly,
+  dateFrom,
+  dateTo,
+  sortBy,
+  sortOrder,
+} = {}) {
+  const params = { page, page_size: pageSize };
+  if (search && search.trim()) params.search = search.trim();
+  if (fileType && fileType !== "all") params.file_type = fileType;
+  if (origin && origin !== "all") params.origin = origin;
+  if (favoritesOnly) params.favorites_only = true;
+  if (rootOnly) params.root_only = true;
+  else if (folderId) params.folder_id = folderId;
+  if (dateFrom) params.date_from = dateFrom;
+  if (dateTo) params.date_to = dateTo;
+  if (sortBy) params.sort_by = sortBy;
+  if (sortOrder) params.sort_order = sortOrder;
+
+  const response = await apiClient.get("/documents/", { params });
+  return response.data;
+}
+
+export async function updateDocument(documentId, payload) {
+  const response = await apiClient.patch(`/documents/${documentId}`, payload);
+  return response.data;
+}
+
+export async function favoriteDocument(documentId) {
+  const response = await apiClient.post(`/documents/${documentId}/favorite`);
+  return response.data;
+}
+
+export async function unfavoriteDocument(documentId) {
+  const response = await apiClient.delete(`/documents/${documentId}/favorite`);
   return response.data;
 }
 
@@ -1218,6 +1256,91 @@ export async function cancelWorkflowExecution(executionId) {
     null,
     { timeout: 30000 }
   );
+  return response.data;
+}
+
+// ---------------------------------------------------------------------------
+// Phase 15: Dashboard, Folders, AI History & Timeline
+// ---------------------------------------------------------------------------
+
+export async function listFolders() {
+  const response = await apiClient.get("/folders", { timeout: 30000 });
+  return response.data;
+}
+
+export async function createFolder(name) {
+  const response = await apiClient.post("/folders", { name }, { timeout: 30000 });
+  return response.data;
+}
+
+export async function renameFolder(folderId, name) {
+  const response = await apiClient.patch(
+    `/folders/${folderId}`,
+    { name },
+    { timeout: 30000 }
+  );
+  return response.data;
+}
+
+export async function deleteFolder(folderId) {
+  const response = await apiClient.delete(`/folders/${folderId}`, {
+    timeout: 30000,
+  });
+  return response.data;
+}
+
+export async function moveDocumentsToFolder(folderId, documentIds) {
+  const path = folderId
+    ? `/folders/${folderId}/documents`
+    : "/folders/root/documents";
+  const response = await apiClient.post(
+    path,
+    { document_ids: documentIds },
+    { timeout: 30000 }
+  );
+  return response.data;
+}
+
+export async function getDashboardOverview() {
+  const response = await apiClient.get("/dashboard/overview", {
+    timeout: 30000,
+  });
+  return response.data;
+}
+
+export async function listAiHistory({
+  activityType = "all",
+  sortOrder = "desc",
+  page = 1,
+  pageSize = 20,
+} = {}) {
+  const response = await apiClient.get("/dashboard/ai-history", {
+    params: {
+      activity_type: activityType,
+      sort_order: sortOrder,
+      page,
+      page_size: pageSize,
+    },
+    timeout: 30000,
+  });
+  return response.data;
+}
+
+export async function listActivityTimeline({
+  category = "all",
+  sortOrder = "desc",
+  page = 1,
+  pageSize = 20,
+} = {}) {
+  const response = await apiClient.get("/dashboard/timeline", {
+    params: {
+      category,
+      sort_order: sortOrder,
+      page,
+      page_size: pageSize,
+    },
+    timeout: 30000,
+  });
   return response.data;
 }
 

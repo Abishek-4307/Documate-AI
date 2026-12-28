@@ -3,7 +3,7 @@
 from datetime import datetime, timezone
 import uuid
 
-from sqlalchemy import DateTime, ForeignKey, Index, Integer, String, Uuid
+from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, String, Uuid, false
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
@@ -20,6 +20,8 @@ class Document(Base):
     __tablename__ = "documents"
     __table_args__ = (
         Index("ix_documents_user_id_created_at", "user_id", "created_at"),
+        Index("ix_documents_user_folder", "user_id", "folder_id"),
+        Index("ix_documents_user_fav", "user_id", "is_favorite"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
@@ -59,6 +61,28 @@ class Document(Base):
         Integer,
         nullable=False,
     )
+    folder_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("document_folders.id", ondelete="SET NULL"),
+        index=True,
+        nullable=True,
+    )
+    is_favorite: Mapped[bool] = mapped_column(
+        Boolean,
+        default=False,
+        server_default=false(),
+        nullable=False,
+    )
+    is_generated: Mapped[bool] = mapped_column(
+        Boolean,
+        default=False,
+        server_default=false(),
+        nullable=False,
+    )
+    source_tool: Mapped[str | None] = mapped_column(
+        String(48),
+        nullable=True,
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         default=utc_now,
@@ -73,6 +97,7 @@ class Document(Base):
     )
 
     owner = relationship("User", back_populates="documents")
+    folder = relationship("DocumentFolder", back_populates="documents")
     index_status = relationship(
         "DocumentIndexStatus",
         back_populates="document",
@@ -98,3 +123,10 @@ class Document(Base):
         cascade="all, delete-orphan",
         passive_deletes=True,
     )
+
+    @property
+    def folder_name(self) -> str | None:
+        """Return personal folder name safely when loaded."""
+        if "folder" in self.__dict__ and self.folder is not None:
+            return self.folder.name
+        return None

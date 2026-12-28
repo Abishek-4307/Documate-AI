@@ -484,6 +484,8 @@ class AiResearchRepository:
                 file_size=file_size,
                 mime_type="application/pdf",
                 page_count=page_count,
+                is_generated=True,
+                source_tool="ai_report",
             )
             self.db.add(doc)
             self.db.flush()

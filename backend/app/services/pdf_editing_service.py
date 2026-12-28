@@ -587,7 +587,7 @@ class PdfEditingService:
         )
 
         try:
-            return self.repo.create(
+            saved = self.repo.create(
                 document_id=new_doc_id,
                 user_id=current_user.id,
                 original_filename=target_filename,
@@ -596,7 +596,22 @@ class PdfEditingService:
                 file_size=len(edited_bytes),
                 mime_type="application/pdf",
                 page_count=final_pages,
+                is_generated=True,
+                source_tool="pdf_editing",
             )
+            from app.services.activity_recorder import record_activity_safe
+
+            record_activity_safe(
+                self.repo.db,
+                user_id=current_user.id,
+                event_type="pdf_edited",
+                category="editing",
+                title=f"Edited PDF: {saved.original_filename}",
+                description=f"Saved edited PDF '{saved.original_filename}' ({final_pages} page(s)).",
+                document_id=saved.id,
+                target_route="/tools/edit-pdf",
+            )
+            return saved
         except SQLAlchemyError as exc:
             self.repo.db.rollback()
             self.storage.delete_file(relative_path)

@@ -210,7 +210,7 @@ class PdfSecurityService:
         )
 
         try:
-            return self.repo.create(
+            saved = self.repo.create(
                 document_id=new_doc_id,
                 user_id=current_user.id,
                 original_filename=target_filename,
@@ -219,7 +219,22 @@ class PdfSecurityService:
                 file_size=len(pdf_bytes),
                 mime_type="application/pdf",
                 page_count=page_count,
+                is_generated=True,
+                source_tool="pdf_security",
             )
+            from app.services.activity_recorder import record_activity_safe
+
+            record_activity_safe(
+                self.repo.db,
+                user_id=current_user.id,
+                event_type="pdf_secured",
+                category="security",
+                title=f"Processed PDF security: {saved.original_filename}",
+                description=f"Generated security-processed PDF '{saved.original_filename}'.",
+                document_id=saved.id,
+                target_route="/documents",
+            )
+            return saved
         except SQLAlchemyError as exc:
             self.repo.db.rollback()
             self.storage.delete_file(relative_path)

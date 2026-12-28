@@ -118,4 +118,16 @@ class User(Base):
         cascade="all, delete-orphan",
         passive_deletes=True,
     )
+    document_folders = relationship(
+        "DocumentFolder",
+        back_populates="owner",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
+    activity_logs = relationship(
+        "UserActivityLog",
+        back_populates="owner",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
 

@@ -265,6 +265,20 @@ class PdfCompressionService:
                 file_size=compressed_size,
                 mime_type="application/pdf",
                 page_count=page_count,
+                is_generated=True,
+                source_tool="pdf_compression",
+            )
+            from app.services.activity_recorder import record_activity_safe
+
+            record_activity_safe(
+                self.repo.db,
+                user_id=current_user.id,
+                event_type="pdf_compressed",
+                category="document",
+                title=f"Compressed PDF: {saved_doc.original_filename}",
+                description=f"Saved compressed PDF '{saved_doc.original_filename}' ({page_count} page(s)).",
+                document_id=saved_doc.id,
+                target_route="/documents",
             )
         except SQLAlchemyError as exc:
             self.repo.db.rollback()

@@ -1,5 +1,6 @@
 """Business logic coordinating PDF validation, storage, and database persistence."""
 
+from datetime import date, datetime, timezone
 import logging
 import math
 from pathlib import Path
@@ -11,13 +12,20 @@ from sqlalchemy.orm import Session
 
 from app.models.document import Document
 from app.models.user import User
+from app.repositories.dashboard_repository import DashboardRepository
 from app.repositories.document_repository import DocumentRepository
 from app.schemas.document import (
+    DocumentFileTypeFilter,
     DocumentListResponse,
+    DocumentOriginFilter,
     DocumentResponse,
+    DocumentSortByOption,
+    DocumentSortOrderOption,
     MultiUploadItemResult,
     MultiUploadResponse,
+    UpdateDocumentRequest,
 )
+from app.services.activity_recorder import record_activity_safe
 from app.services.storage_service import LocalDocumentStorage
 from app.utils.pdf_validator import read_and_validate_pdf
 
@@ -130,12 +138,48 @@ class DocumentService:
         current_user: User,
         page: int,
         page_size: int,
+        *,
+        search: str | None = None,
+        file_type: DocumentFileTypeFilter = "all",
+        origin: DocumentOriginFilter = "all",
+        favorites_only: bool = False,
+        folder_id: uuid.UUID | None = None,
+        root_only: bool = False,
+        date_from: date | None = None,
+        date_to: date | None = None,
+        sort_by: DocumentSortByOption = "created_at",
+        sort_order: DocumentSortOrderOption = "desc",
     ) -> DocumentListResponse:
-        """List paginated documents belonging to the authenticated user."""
+        """List filtered, sorted, paginated documents belonging to the authenticated user."""
+        if date_from is not None and date_to is not None and date_from > date_to:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="date_from cannot be after date_to.",
+            )
+        if folder_id is not None and not root_only:
+            folder = DashboardRepository(self.repo.db).get_folder_for_user(
+                folder_id, current_user.id
+            )
+            if folder is None:
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND,
+                    detail="Folder not found.",
+                )
+
         items, total = self.repo.list_by_user(
             user_id=current_user.id,
             page=page,
             page_size=page_size,
+            search=search,
+            file_type=file_type,
+            origin=origin,
+            favorites_only=favorites_only,
+            folder_id=folder_id,
+            root_only=root_only,
+            date_from=date_from,
+            date_to=date_to,
+            sort_by=sort_by,
+            sort_order=sort_order,
         )
         total_pages = max(1, math.ceil(total / page_size)) if total > 0 else 1
 
@@ -145,6 +189,78 @@ class DocumentService:
             page=page,
             page_size=page_size,
             total_pages=total_pages,
+        )
+
+    def update_document(
+        self,
+        document_id: uuid.UUID,
+        payload: UpdateDocumentRequest,
+        current_user: User,
+    ) -> Document:
+        """Rename, toggle favorite status, or assign folder for an owned document."""
+        document = self.get_document(document_id, current_user)
+        old_filename = document.original_filename
+        renamed = False
+
+        if payload.clear_folder:
+            document.folder_id = None
+        elif payload.folder_id is not None:
+            folder = DashboardRepository(self.repo.db).get_folder_for_user(
+                payload.folder_id, current_user.id
+            )
+            if folder is None:
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND,
+                    detail="Target folder not found.",
+                )
+            document.folder_id = folder.id
+
+        if payload.is_favorite is not None:
+            document.is_favorite = bool(payload.is_favorite)
+
+        if payload.original_filename is not None:
+            next_name = payload.original_filename
+            if (
+                document.mime_type == "application/pdf"
+                and not next_name.lower().endswith(".pdf")
+            ):
+                next_name = f"{next_name}.pdf"
+            if len(next_name) > 255:
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    detail="Filename cannot exceed 255 characters.",
+                )
+            if next_name != old_filename:
+                document.original_filename = next_name
+                renamed = True
+
+        document.updated_at = datetime.now(timezone.utc)
+        updated = self.repo.update(document)
+
+        if renamed:
+            record_activity_safe(
+                self.repo.db,
+                user_id=current_user.id,
+                event_type="document_renamed",
+                category="document",
+                title=f"Renamed to {updated.original_filename}",
+                description=f"Renamed '{old_filename}' to '{updated.original_filename}'.",
+                document_id=updated.id,
+                target_route="/documents",
+            )
+        return updated
+
+    def set_favorite(
+        self,
+        document_id: uuid.UUID,
+        is_favorite: bool,
+        current_user: User,
+    ) -> Document:
+        """Mark or unmark an owned document as favorite."""
+        return self.update_document(
+            document_id,
+            UpdateDocumentRequest(is_favorite=is_favorite),
+            current_user,
         )
 
     def get_document(self, document_id: uuid.UUID, current_user: User) -> Document:
@@ -173,9 +289,20 @@ class DocumentService:
         return resolved, document.original_filename, document.mime_type
 
     def delete_document(self, document_id: uuid.UUID, current_user: User) -> None:
-        """Delete user-owned document record and its physical stored file."""
+        """Delete user-owned document record and its physical stored file safely."""
         document = self.get_document(document_id, current_user)
+        deleted_name = document.original_filename
         relative_path = document.storage_path
         self.repo.delete(document)
         self.storage.delete_file(relative_path)
+        record_activity_safe(
+            self.repo.db,
+            user_id=current_user.id,
+            event_type="document_deleted",
+            category="document",
+            title=f"Deleted {deleted_name}",
+            description=f"Removed '{deleted_name}' from your document library.",
+            document_id=None,
+            target_route="/documents",
+        )
         logger.info("Deleted document id=%s user_id=%s", document_id, current_user.id)

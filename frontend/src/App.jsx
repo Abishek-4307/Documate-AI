@@ -3,6 +3,7 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import { AuthProvider } from "./context/AuthContext";
 import MainLayout from "./layouts/MainLayout";
 import ActionItemsPage from "./pages/ActionItemsPage";
+import ActivityHistoryPage from "./pages/ActivityHistoryPage";
 import AiPdfChatPage from "./pages/AiPdfChatPage";
 import AiResearchPage from "./pages/AiResearchPage";
 import AiSettingsPage from "./pages/AiSettingsPage";
@@ -14,6 +15,7 @@ import CompareDocumentsPage from "./pages/CompareDocumentsPage";
 import CompressPdfPage from "./pages/CompressPdfPage";
 import ConvertPdfPage from "./pages/ConvertPdfPage";
 import ConvertToPdfPage from "./pages/ConvertToPdfPage";
+import DashboardPage from "./pages/DashboardPage";
 import EditPdfPage from "./pages/EditPdfPage";
 import ExtractInfoPage from "./pages/ExtractInfoPage";
 import ExtractTablesPage from "./pages/ExtractTablesPage";
@@ -454,6 +456,22 @@ export default function App() {
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+            <Route
+              path="/dashboard"
+              element={
+                <ProtectedRoute>
+                  <DashboardPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/history"
+              element={
+                <ProtectedRoute>
+                  <ActivityHistoryPage />
+                </ProtectedRoute>
+              }
+            />
             <Route
               path="/upload"
               element={

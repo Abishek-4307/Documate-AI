@@ -328,6 +328,20 @@ class PdfOrganizationService:
                 file_size=len(output_bytes),
                 mime_type="application/pdf",
                 page_count=page_count,
+                is_generated=True,
+                source_tool="pdf_organization",
+            )
+            from app.services.activity_recorder import record_activity_safe
+
+            record_activity_safe(
+                self.repo.db,
+                user_id=current_user.id,
+                event_type="pdf_organized",
+                category="document",
+                title=f"Organized PDF: {document.original_filename}",
+                description=f"Created organized PDF '{document.original_filename}' ({page_count} page(s)).",
+                document_id=document.id,
+                target_route="/documents",
             )
         except SQLAlchemyError as exc:
             self.repo.db.rollback()

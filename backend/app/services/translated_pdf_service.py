@@ -712,6 +712,8 @@ class TranslatedPdfService:
                 file_size=len(pdf_bytes),
                 mime_type="application/pdf",
                 page_count=generated_pages_count,
+                is_generated=True,
+                source_tool="ai_translation",
             )
         except SQLAlchemyError as exc:
             self.storage.delete_file(relative_path)

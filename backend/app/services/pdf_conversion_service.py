@@ -392,6 +392,20 @@ class PdfConversionService:
                 file_size=len(output_bytes),
                 mime_type=mime_type,
                 page_count=max(1, page_count),
+                is_generated=True,
+                source_tool="pdf_conversion",
+            )
+            from app.services.activity_recorder import record_activity_safe
+
+            record_activity_safe(
+                self.repo.db,
+                user_id=current_user.id,
+                event_type="pdf_converted",
+                category="conversion",
+                title=f"Converted {source_filename} -> {output_format}",
+                description=f"Saved converted output as '{saved_doc.original_filename}'.",
+                document_id=saved_doc.id,
+                target_route="/documents",
             )
         except SQLAlchemyError as exc:
             self.repo.db.rollback()
