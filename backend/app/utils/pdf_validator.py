@@ -35,7 +35,7 @@ def sanitize_pdf_filename(raw_filename: str | None) -> str:
             detail="A filename is required.",
         )
 
-    if "\x00" in raw_filename or ".." in raw_filename:
+    if "\x00" in raw_filename or ".." in raw_filename or ":" in raw_filename:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Unsafe filename rejected.",

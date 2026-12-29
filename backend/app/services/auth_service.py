@@ -2,6 +2,8 @@
 
 from datetime import datetime, timezone
 import logging
+import threading
+import time
 
 from fastapi import HTTPException, status
 from sqlalchemy.exc import IntegrityError
@@ -125,10 +127,86 @@ class AuthService:
         if isinstance(jti, str) and isinstance(exp, (int, float)):
             token_revocation_store.revoke(jti, float(exp))
 
+    _FORGOT_PASSWORD_WINDOW_SECONDS = 300
+    _FORGOT_PASSWORD_MAX_ATTEMPTS_PER_IP_EMAIL = 10
+    _FORGOT_PASSWORD_MAX_ATTEMPTS_PER_IP = 20
+    _FORGOT_PASSWORD_MAX_KEYS = 5000
+    _forgot_password_attempts: dict[str, list[float]] = {}
+    _forgot_password_lock = threading.Lock()
+
+    @classmethod
+    def reset_forgot_password_rate_limit(cls) -> None:
+        """Clear in-memory forgot-password rate-limit buckets (used by tests)."""
+        with cls._forgot_password_lock:
+            cls._forgot_password_attempts.clear()
+
+    @classmethod
+    def _prune_expired_forgot_password_entries(cls, now: float) -> int:
+        """Remove expired timestamps and empty keys from the rate-limit store."""
+        cutoff = now - cls._FORGOT_PASSWORD_WINDOW_SECONDS
+        removed = 0
+        for bucket_key in list(cls._forgot_password_attempts.keys()):
+            valid = [
+                ts for ts in cls._forgot_password_attempts[bucket_key] if ts > cutoff
+            ]
+            if valid:
+                cls._forgot_password_attempts[bucket_key] = valid
+            else:
+                del cls._forgot_password_attempts[bucket_key]
+                removed += 1
+        return removed
+
+    @classmethod
+    def _enforce_forgot_password_rate_limit(cls, ip_email_key: str, ip_key: str) -> None:
+        now = time.monotonic()
+        cutoff = now - cls._FORGOT_PASSWORD_WINDOW_SECONDS
+        with cls._forgot_password_lock:
+            cls._prune_expired_forgot_password_entries(now)
+
+            ip_email_recent = [
+                ts for ts in cls._forgot_password_attempts.get(ip_email_key, []) if ts > cutoff
+            ]
+            ip_recent = [
+                ts for ts in cls._forgot_password_attempts.get(ip_key, []) if ts > cutoff
+            ]
+            if (
+                len(ip_email_recent) >= cls._FORGOT_PASSWORD_MAX_ATTEMPTS_PER_IP_EMAIL
+                or len(ip_recent) >= cls._FORGOT_PASSWORD_MAX_ATTEMPTS_PER_IP
+            ):
+                raise HTTPException(
+                    status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                    detail="Too many password reset requests. Please try again later.",
+                )
+
+            # Never evict active buckets when full; reject new unknown keys with HTTP 429
+            needed_new_keys = int(
+                ip_email_key not in cls._forgot_password_attempts
+            ) + int(ip_key not in cls._forgot_password_attempts)
+            if (
+                len(cls._forgot_password_attempts) + needed_new_keys
+                > cls._FORGOT_PASSWORD_MAX_KEYS
+            ):
+                raise HTTPException(
+                    status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                    detail="Too many password reset requests. Please try again later.",
+                )
+
+            ip_email_recent.append(now)
+            ip_recent.append(now)
+            cls._forgot_password_attempts[ip_email_key] = ip_email_recent
+            cls._forgot_password_attempts[ip_key] = ip_recent
+
     def request_password_reset(
-        self, payload: ForgotPasswordRequest
+        self,
+        payload: ForgotPasswordRequest,
+        *,
+        client_ip: str = "unknown",
     ) -> ForgotPasswordResponse:
         """Generate and store a hashed single-use reset token without leaking email existence."""
+        normalized_email = payload.email.strip().lower()
+        ip_email_key = f"ip_email:{client_ip}:{normalized_email}"
+        ip_key = f"ip:{client_ip}"
+        self._enforce_forgot_password_rate_limit(ip_email_key, ip_key)
         user = self.repo.get_by_email(payload.email)
         if user is not None and user.is_active:
             _, token_hash, expires_at = generate_password_reset_token()

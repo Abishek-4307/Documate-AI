@@ -117,10 +117,12 @@ def logout(
 )
 def forgot_password(
     payload: ForgotPasswordRequest,
+    request: Request,
     db: Session = Depends(get_db),
 ) -> ForgotPasswordResponse:
     """Generate a single-use hashed reset token without revealing account existence."""
-    return AuthService(db).request_password_reset(payload)
+    client_ip = request.client.host if request.client else "unknown"
+    return AuthService(db).request_password_reset(payload, client_ip=client_ip)
 
 
 @router.post(

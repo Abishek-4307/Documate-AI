@@ -1,0 +1,101 @@
+# DocuMate AI — Backup & Recovery Guide
+
+This guide documents safe backup and recovery procedures for a personal-use **DocuMate AI** deployment covering the PostgreSQL 19 database, private document storage, and environment encryption keys.
+
+---
+
+## 1. Critical Assets to Back Up
+
+A complete, recoverable snapshot requires **all three** components:
+
+1. **PostgreSQL 19 database (`documate_ai`)**: Stores users, folders, document metadata, research sessions, workflows, translation history, encrypted BYOK API keys, and activity logs.
+2. **Local document storage (`backend/storage/`)**: Stores UUID-named uploaded PDFs, generated PDFs (edited, compressed, converted, signed, translated, OCR, and AI synthesis reports), and user artifacts.
+3. **Backend environment configuration (`backend/.env`)**:
+   - **`SECRET_KEY`**: Signs authentication JWTs (rotating invalidates active login sessions).
+   - **`AI_ENCRYPTION_KEY`**: **Critical** Fernet key used to encrypt/decrypt saved BYOK OpenAI API keys. Losing this key renders stored encrypted keys unreadable (users would need to re-enter their BYOK keys).
+
+> **Security warning:** Never commit `.env`, `.backup`, or `storage/` directories into Git or unencrypted public cloud buckets. Store configuration and database backups together in an encrypted offline or private backup vault.
+
+---
+
+## 2. Database Backup (`pg_dump`)
+
+Ensure PostgreSQL 19 client tools match the database server (`port 5433`, database `documate_ai`).
+
+```powershell
+# Custom-format compressed archive (recommended — preserves schema, data, indexes, and constraints)
+pg_dump `
+  --host=localhost `
+  --port=5433 `
+  --username=postgres `
+  --format=custom `
+  --no-owner `
+  --no-acl `
+  --file="backups/documate_ai_$(Get-Date -Format 'yyyyMMdd_HHmmss').backup" `
+  documate_ai
+```
+
+Verify the backup archive is readable and non-empty without modifying any database:
+
+```powershell
+pg_restore --list "backups/documate_ai_YYYYMMDD_HHMMSS.backup" | Select-Object -First 20
+```
+
+---
+
+## 3. Document Storage & Configuration Backup
+
+Back up the file storage directory and secrets **after** or alongside the database dump so database rows and UUID files stay synchronized:
+
+```powershell
+# Archive uploaded and generated PDFs
+Compress-Archive -Path "D:\Documated AI\backend\storage" -DestinationPath "backups/storage_$(Get-Date -Format 'yyyyMMdd_HHmmss').zip"
+```
+
+Store `backend/.env` separately using password-protected/encrypted storage (e.g., encrypted BitLocker volume, 1Password/Bitwarden secure note, or GPG-encrypted archive) — never alongside unencrypted logs.
+
+---
+
+## 4. Database & Storage Restoration Procedure
+
+> **Safety rule:** Always test restores against a **staging/temporary database** first. Never run destructive commands against the live database without a verified pre-restore backup.
+
+### Step A — Create a clean target database
+
+```powershell
+createdb --host=localhost --port=5433 --username=postgres documate_ai_restore
+```
+
+### Step B — Restore schema and rows
+
+```powershell
+pg_restore `
+  --host=localhost `
+  --port=5433 `
+  --username=postgres `
+  --dbname=documate_ai_restore `
+  --no-owner `
+  --no-acl `
+  "backups/documate_ai_YYYYMMDD_HHMMSS.backup"
+```
+
+### Step C — Verify Alembic head and document integrity
+
+```powershell
+cd "D:\Documated AI\backend"
+.\.venv\Scripts\alembic.exe current
+```
+
+Expected current head (Phase 15+): `20261228_0008 (head)`.
+
+### Step D — Restore files & configuration
+
+1. Extract the archived `storage/` folder back into `backend/storage/` so every `Document.storage_path` exists on disk.
+2. Restore `backend/.env` preserving the original `AI_ENCRYPTION_KEY` so existing encrypted BYOK credentials remain readable.
+3. Restart the backend API and confirm `/api/v1/health` returns healthy DB status.
+
+---
+
+## 5. Pre-Migration Backup Policy
+
+Existing phase checkpoint backups in the project root (such as `documate_ai_before_phase11.backup`, `documate_ai_before_phase14_task2.backup`, and `documate_ai_before_phase15_migration.backup`) are historical pre-migration safety snapshots. **Never overwrite, truncate, or delete historical backups** until a newer verified restore checkpoint is confirmed.

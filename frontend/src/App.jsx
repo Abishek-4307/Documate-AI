@@ -1,60 +1,74 @@
+import { Suspense, lazy } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import ProtectedRoute from "./components/ProtectedRoute";
 import { AuthProvider } from "./context/AuthContext";
 import MainLayout from "./layouts/MainLayout";
-import ActionItemsPage from "./pages/ActionItemsPage";
-import ActivityHistoryPage from "./pages/ActivityHistoryPage";
-import AiPdfChatPage from "./pages/AiPdfChatPage";
-import AiResearchPage from "./pages/AiResearchPage";
-import AiSettingsPage from "./pages/AiSettingsPage";
-import AiWorkflowsPage from "./pages/AiWorkflowsPage";
-import AiSummarizerPage from "./pages/AiSummarizerPage";
-import AllToolsPage from "./pages/AllToolsPage";
-import ClassifyDocumentPage from "./pages/ClassifyDocumentPage";
-import CompareDocumentsPage from "./pages/CompareDocumentsPage";
-import CompressPdfPage from "./pages/CompressPdfPage";
-import ConvertPdfPage from "./pages/ConvertPdfPage";
-import ConvertToPdfPage from "./pages/ConvertToPdfPage";
-import DashboardPage from "./pages/DashboardPage";
-import EditPdfPage from "./pages/EditPdfPage";
-import ExtractInfoPage from "./pages/ExtractInfoPage";
-import ExtractTablesPage from "./pages/ExtractTablesPage";
-import ExtractPdfPage from "./pages/ExtractPdfPage";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 import HomePage from "./pages/HomePage";
-import ImageToTextPage from "./pages/ImageToTextPage";
-import ImportantInsightsPage from "./pages/ImportantInsightsPage";
 import LoginPage from "./pages/LoginPage";
-import MergePdfPage from "./pages/MergePdfPage";
-import MyDocumentsPage from "./pages/MyDocumentsPage";
 import NotFoundPage from "./pages/NotFoundPage";
-import OcrPdfPage from "./pages/OcrPdfPage";
-import OrganizePdfPage from "./pages/OrganizePdfPage";
-import PageNumbersPage from "./pages/PageNumbersPage";
-import PdfMetadataPage from "./pages/PdfMetadataPage";
-import ProfilePage from "./pages/ProfilePage";
-import ProtectPdfPage from "./pages/ProtectPdfPage";
-import RecognizeEntitiesPage from "./pages/RecognizeEntitiesPage";
-import RedactPdfPage from "./pages/RedactPdfPage";
 import RegisterPage from "./pages/RegisterPage";
-import RemovePagesPage from "./pages/RemovePagesPage";
-import RotatePdfPage from "./pages/RotatePdfPage";
-import SearchablePdfPage from "./pages/SearchablePdfPage";
-import SignPdfPage from "./pages/SignPdfPage";
-import SplitPdfPage from "./pages/SplitPdfPage";
-import StructuredReportPage from "./pages/StructuredReportPage";
-import TranslatePdfPage from "./pages/TranslatePdfPage";
-import UnlockPdfPage from "./pages/UnlockPdfPage";
-import UploadPdfPage from "./pages/UploadPdfPage";
-import VerifySignaturesPage from "./pages/VerifySignaturesPage";
-import WatermarkPdfPage from "./pages/WatermarkPdfPage";
+
+const ActionItemsPage = lazy(() => import("./pages/ActionItemsPage"));
+const ActivityHistoryPage = lazy(() => import("./pages/ActivityHistoryPage"));
+const AiPdfChatPage = lazy(() => import("./pages/AiPdfChatPage"));
+const AiResearchPage = lazy(() => import("./pages/AiResearchPage"));
+const AiSettingsPage = lazy(() => import("./pages/AiSettingsPage"));
+const AiWorkflowsPage = lazy(() => import("./pages/AiWorkflowsPage"));
+const AiSummarizerPage = lazy(() => import("./pages/AiSummarizerPage"));
+const AllToolsPage = lazy(() => import("./pages/AllToolsPage"));
+const ClassifyDocumentPage = lazy(() => import("./pages/ClassifyDocumentPage"));
+const CompareDocumentsPage = lazy(() => import("./pages/CompareDocumentsPage"));
+const CompressPdfPage = lazy(() => import("./pages/CompressPdfPage"));
+const ConvertPdfPage = lazy(() => import("./pages/ConvertPdfPage"));
+const ConvertToPdfPage = lazy(() => import("./pages/ConvertToPdfPage"));
+const DashboardPage = lazy(() => import("./pages/DashboardPage"));
+const EditPdfPage = lazy(() => import("./pages/EditPdfPage"));
+const ExtractInfoPage = lazy(() => import("./pages/ExtractInfoPage"));
+const ExtractTablesPage = lazy(() => import("./pages/ExtractTablesPage"));
+const ExtractPdfPage = lazy(() => import("./pages/ExtractPdfPage"));
+const ImageToTextPage = lazy(() => import("./pages/ImageToTextPage"));
+const ImportantInsightsPage = lazy(() => import("./pages/ImportantInsightsPage"));
+const MergePdfPage = lazy(() => import("./pages/MergePdfPage"));
+const MyDocumentsPage = lazy(() => import("./pages/MyDocumentsPage"));
+const OcrPdfPage = lazy(() => import("./pages/OcrPdfPage"));
+const OrganizePdfPage = lazy(() => import("./pages/OrganizePdfPage"));
+const PageNumbersPage = lazy(() => import("./pages/PageNumbersPage"));
+const PdfMetadataPage = lazy(() => import("./pages/PdfMetadataPage"));
+const ProfilePage = lazy(() => import("./pages/ProfilePage"));
+const ProtectPdfPage = lazy(() => import("./pages/ProtectPdfPage"));
+const RecognizeEntitiesPage = lazy(() => import("./pages/RecognizeEntitiesPage"));
+const RedactPdfPage = lazy(() => import("./pages/RedactPdfPage"));
+const RemovePagesPage = lazy(() => import("./pages/RemovePagesPage"));
+const RotatePdfPage = lazy(() => import("./pages/RotatePdfPage"));
+const SearchablePdfPage = lazy(() => import("./pages/SearchablePdfPage"));
+const SignPdfPage = lazy(() => import("./pages/SignPdfPage"));
+const SplitPdfPage = lazy(() => import("./pages/SplitPdfPage"));
+const StructuredReportPage = lazy(() => import("./pages/StructuredReportPage"));
+const TranslatePdfPage = lazy(() => import("./pages/TranslatePdfPage"));
+const UnlockPdfPage = lazy(() => import("./pages/UnlockPdfPage"));
+const UploadPdfPage = lazy(() => import("./pages/UploadPdfPage"));
+const VerifySignaturesPage = lazy(() => import("./pages/VerifySignaturesPage"));
+const WatermarkPdfPage = lazy(() => import("./pages/WatermarkPdfPage"));
+
+function RouteLoadingFallback() {
+  return (
+    <div className="flex min-h-[50vh] items-center justify-center px-4">
+      <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-medium text-slate-600 shadow-sm">
+        <span className="h-4 w-4 animate-spin rounded-full border-2 border-blue-600 border-t-transparent" />
+        Loading workspace...
+      </div>
+    </div>
+  );
+}
 
 export default function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
         <MainLayout>
-          <Routes>
+          <Suspense fallback={<RouteLoadingFallback />}>
+            <Routes>
             <Route path="/" element={<HomePage />} />
             <Route path="/tools" element={<AllToolsPage />} />
             <Route
@@ -498,6 +512,7 @@ export default function App() {
             />
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
+          </Suspense>
         </MainLayout>
       </AuthProvider>
     </BrowserRouter>

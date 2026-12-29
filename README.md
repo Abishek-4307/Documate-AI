@@ -376,3 +376,9 @@ When `ENVIRONMENT` is set to `development` or `staging`, interactive OpenAPI doc
 - **Advanced Library, Folders & Favorites (`/documents`, `/api/v1/documents/`, `/api/v1/folders`):** Filename search, origin/file-type/date filters, sorting by date/size/name, safe PDF renaming with path-traversal protection, inline page preview (`PdfPreviewModal`), favorites toggling, and flat personal folders (`document_folders` in migration `20261228_0008`) where folder deletion safely moves documents back to Root Library.
 - **Unified AI History & Timeline (`/history`, `/api/v1/dashboard/ai-history`, `/api/v1/dashboard/timeline`):** Combines persisted AI chats, multi-doc research, PDF reports, translations, analyses, and workflow executions alongside privacy-safe document/edit/conversion/folder logs (`user_activity_logs`) with zero sensitive prompts or keys exposed.
 - **Full Documentation:** See [docs/dashboard_and_history.md](docs/dashboard_and_history.md).
+
+## 33. Security, Performance & Backup Procedures (Phase 17)
+
+- **Hardened Security & Logging:** Enforces HTTP security response headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cache-Control: no-store` on auth/BYOK config routes), rate-limited `/auth/forgot-password` recovery requests, secret-redacting log filtering (`_SensitiveDataFilter` scrubbing API keys, JWTs, and Fernet ciphertexts), strict filename/batch limits on PDF uploads (`max 20` per batch), and protocol-safe external link handling.
+- **Frontend & API Performance:** Lazy-loaded route code splitting (`React.lazy` + `Suspense`) and manual vendor chunking (`vendor-react`, `vendor-pdfjs`, `vendor-icons`) paired with single-pass dashboard AI activity aggregation.
+- **Backup & Recovery:** See [docs/backup_and_recovery.md](docs/backup_and_recovery.md) for PostgreSQL 19 `pg_dump` / `pg_restore`, `backend/storage/` archival, and `AI_ENCRYPTION_KEY` recovery procedures.

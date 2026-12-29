@@ -8,7 +8,10 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.core.logging import _attach_redaction_to_logger, scrub_sensitive_text
+
 logger = logging.getLogger(__name__)
+_attach_redaction_to_logger(logger)
 
 
 def register_exception_handlers(app: FastAPI) -> None:
@@ -30,7 +33,7 @@ def register_exception_handlers(app: FastAPI) -> None:
         safe_errors = [
             {
                 "loc": err.get("loc"),
-                "msg": err.get("msg"),
+                "msg": scrub_sensitive_text(str(err.get("msg", ""))),
                 "type": err.get("type"),
             }
             for err in jsonable_encoder(exc.errors())

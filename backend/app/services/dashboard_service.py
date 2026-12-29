@@ -368,6 +368,7 @@ class DashboardService:
         *,
         category: TimelineFilterCategory = "all",
         per_source_limit: int | None = None,
+        precollected_ai_items: list[AiActivityItem] | None = None,
     ) -> list[TimelineEventItem]:
         events: list[TimelineEventItem] = []
 
@@ -430,7 +431,9 @@ class DashboardService:
             "translation": "translation",
             "workflow": "workflow_execution",
         }
-        if category == "all":
+        if precollected_ai_items is not None:
+            ai_items = precollected_ai_items
+        elif category == "all":
             ai_items = self._collect_ai_activities(
                 user_id, activity_type="all", per_source_limit=per_source_limit
             )
@@ -526,12 +529,15 @@ class DashboardService:
         ]
 
         ai_items = self._collect_ai_activities(
-            current_user.id, activity_type="all", per_source_limit=8
+            current_user.id, activity_type="all", per_source_limit=10
         )
         ai_items.sort(key=lambda x: _aware_dt(x.created_at), reverse=True)
 
         timeline_items = self._collect_timeline_events(
-            current_user.id, category="all", per_source_limit=10
+            current_user.id,
+            category="all",
+            per_source_limit=10,
+            precollected_ai_items=ai_items,
         )
         timeline_items.sort(key=lambda x: _aware_dt(x.timestamp), reverse=True)
 

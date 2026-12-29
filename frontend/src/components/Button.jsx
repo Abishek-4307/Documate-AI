@@ -44,8 +44,35 @@ export default function Button({
   }
 
   if (href) {
+    const normalizedHref = typeof href === "string" ? href.trim() : "";
+    const isRelativePath =
+      normalizedHref.startsWith("/") &&
+      !normalizedHref.startsWith("//") &&
+      !normalizedHref.startsWith("/\\");
+    const isAnchor = normalizedHref.startsWith("#");
+
+    let isExternalHttp = false;
+    if (!isRelativePath && !isAnchor && /^https?:\/\//i.test(normalizedHref)) {
+      try {
+        const parsed = new URL(normalizedHref);
+        isExternalHttp =
+          parsed.protocol === "http:" || parsed.protocol === "https:";
+      } catch {
+        isExternalHttp = false;
+      }
+    }
+
+    const isSafeHref = isRelativePath || isAnchor || isExternalHttp;
+    const { rel: callerRel, ...safeProps } = props;
+    const resolvedRel = isExternalHttp ? "noopener noreferrer" : callerRel;
+
     return (
-      <a href={href} className={combinedClasses} {...props}>
+      <a
+        {...safeProps}
+        href={isSafeHref ? normalizedHref : "#"}
+        className={combinedClasses}
+        {...(resolvedRel ? { rel: resolvedRel } : {})}
+      >
         {children}
       </a>
     );

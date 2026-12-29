@@ -87,6 +87,8 @@ class DocumentService:
         )
         return document
 
+    MAX_MULTI_UPLOAD_FILES = 20
+
     async def upload_multiple(
         self,
         upload_files: list[UploadFile],
@@ -97,6 +99,11 @@ class DocumentService:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="At least one PDF file must be provided.",
+            )
+        if len(upload_files) > self.MAX_MULTI_UPLOAD_FILES:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"At most {self.MAX_MULTI_UPLOAD_FILES} PDF files may be uploaded in a single batch.",
             )
 
         results: list[MultiUploadItemResult] = []
