@@ -27,10 +27,15 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         settings.APP_VERSION,
         settings.ENVIRONMENT,
     )
-    if not settings.SECRET_KEY and settings.is_production:
-        logger.warning("SECRET_KEY is empty in production environment.")
-    if settings.DEBUG and settings.is_production:
-        logger.warning("DEBUG mode is enabled in production environment.")
+    if settings.is_production:
+        issues = settings.production_config_issues()
+        for issue in issues:
+            logger.warning("Production readiness check: %s", issue)
+        if issues and settings.PRODUCTION_STRICT_STARTUP:
+            raise RuntimeError(
+                "Refusing to start in strict production mode with configuration issues: "
+                + "; ".join(issues)
+            )
 
     yield
 

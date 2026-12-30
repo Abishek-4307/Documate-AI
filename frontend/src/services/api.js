@@ -1,7 +1,20 @@
 import axios from "axios";
 
-const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api/v1";
+export function resolveApiBaseUrl(env = import.meta.env) {
+  const configured =
+    typeof env?.VITE_API_BASE_URL === "string"
+      ? env.VITE_API_BASE_URL.trim().replace(/\/+$/, "")
+      : "";
+  if (configured) {
+    return configured;
+  }
+  if (env?.PROD) {
+    return "/api/v1";
+  }
+  return "http://localhost:8000/api/v1";
+}
+
+const API_BASE_URL = resolveApiBaseUrl();
 
 let unauthorizedHandler = null;
 
@@ -18,7 +31,7 @@ export function setUnauthorizedHandler(handler) {
  */
 const apiClient = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 10000,
+  timeout: 15000,
   withCredentials: true,
   headers: {
     "Content-Type": "application/json",

@@ -24,26 +24,32 @@ router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 def _set_auth_cookie(response: Response, token: str, max_age: int) -> None:
     """Set HttpOnly authentication cookie with environment-aware Secure and SameSite flags."""
-    response.set_cookie(
-        key=settings.AUTH_COOKIE_NAME,
-        value=token,
-        httponly=True,
-        secure=settings.cookie_secure,
-        samesite=settings.AUTH_COOKIE_SAMESITE,
-        max_age=max_age,
-        path="/",
-    )
+    cookie_kwargs: dict[str, object] = {
+        "key": settings.AUTH_COOKIE_NAME,
+        "value": token,
+        "httponly": True,
+        "secure": settings.cookie_secure,
+        "samesite": settings.AUTH_COOKIE_SAMESITE,
+        "max_age": max_age,
+        "path": "/",
+    }
+    if settings.normalized_cookie_domain:
+        cookie_kwargs["domain"] = settings.normalized_cookie_domain
+    response.set_cookie(**cookie_kwargs)
 
 
 def _clear_auth_cookie(response: Response) -> None:
     """Clear the HttpOnly authentication cookie on logout."""
-    response.delete_cookie(
-        key=settings.AUTH_COOKIE_NAME,
-        httponly=True,
-        secure=settings.cookie_secure,
-        samesite=settings.AUTH_COOKIE_SAMESITE,
-        path="/",
-    )
+    cookie_kwargs: dict[str, object] = {
+        "key": settings.AUTH_COOKIE_NAME,
+        "httponly": True,
+        "secure": settings.cookie_secure,
+        "samesite": settings.AUTH_COOKIE_SAMESITE,
+        "path": "/",
+    }
+    if settings.normalized_cookie_domain:
+        cookie_kwargs["domain"] = settings.normalized_cookie_domain
+    response.delete_cookie(**cookie_kwargs)
 
 
 @router.post(

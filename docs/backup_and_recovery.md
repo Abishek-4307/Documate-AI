@@ -99,3 +99,23 @@ Expected current head (Phase 15+): `20261228_0008 (head)`.
 ## 5. Pre-Migration Backup Policy
 
 Existing phase checkpoint backups in the project root (such as `documate_ai_before_phase11.backup`, `documate_ai_before_phase14_task2.backup`, and `documate_ai_before_phase15_migration.backup`) are historical pre-migration safety snapshots. **Never overwrite, truncate, or delete historical backups** until a newer verified restore checkpoint is confirmed.
+
+---
+
+## 6. Cloud Production Backups & Maintenance (Supabase + Render + Vercel)
+
+### Supabase PostgreSQL Backups & Migrations
+- Always take a `pg_dump` snapshot (or Supabase Dashboard backup) **before** running `alembic upgrade head` against Supabase:
+  ```powershell
+  pg_dump "<SUPABASE_SESSION_OR_DIRECT_DATABASE_URL>" --format=custom --no-owner --no-acl --file="backups/supabase_pre_migration_$(Get-Date -Format 'yyyyMMdd_HHmmss').backup"
+  ```
+- Keep **Point-in-Time Recovery (PITR)** / scheduled Supabase backups enabled in Supabase Dashboard when available on your plan.
+- Run Alembic migrations via **Session Pooler (`port 5432`)** or **Direct connection**, never through PgBouncer transaction pooler (`port 6543`).
+
+### Encryption Key & Secret Preservation
+- Store `AI_ENCRYPTION_KEY` and `SECRET_KEY` in an offline encrypted password vault immediately upon generation.
+- **Never rotate `AI_ENCRYPTION_KEY`** without first decrypting/re-encrypting stored user BYOK keys; losing it invalidates all saved OpenAI keys.
+
+### Render Persistent Storage & Rollbacks
+- On Render, store PDFs on a mounted persistent disk (`DOCUMENT_STORAGE_PATH=/var/data/documate/documents`); ephemeral container disks wipe `storage/` on every deploy or instance sleep.
+- For code rollbacks: re-deploy the prior verified Git commit on Vercel (**Deployments -> Promote / Instant Rollback**) and Render (**Events / Manual Deploy -> Prior Commit**). Schema rollbacks should prefer restoring the pre-migration `pg_dump` archive over destructive `alembic downgrade` operations on live data.

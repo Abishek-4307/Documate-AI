@@ -1,0 +1,54 @@
+# Render Blueprint for DocuMate AI Backend (FastAPI)
+# Connect this repository in Render -> New -> Blueprint or configure a Web Service with Root Directory = backend.
+# Configure secret env vars in the Render Dashboard; NEVER commit real credentials here.
+
+services:
+  - type: web
+    name: documate-ai-backend
+    runtime: python
+    rootDir: backend
+    buildCommand: pip install --upgrade pip && pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips='*'
+    healthCheckPath: /api/v1/health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.4
+      - key: ENVIRONMENT
+        value: production
+      - key: DEBUG
+        value: "false"
+      - key: LOG_LEVEL
+        value: INFO
+      - key: PRODUCTION_STRICT_STARTUP
+        value: "true"
+      - key: DATABASE_URL
+        sync: false
+      - key: DB_SSLMODE
+        value: require
+      - key: DB_USE_NULL_POOL
+        value: "false"
+      - key: DB_POOL_SIZE
+        value: "5"
+      - key: DB_MAX_OVERFLOW
+        value: "5"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: AI_ENCRYPTION_KEY
+        sync: false
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: AUTH_COOKIE_SECURE
+        value: "true"
+      - key: AUTH_COOKIE_SAMESITE
+        value: lax
+      - key: AUTH_COOKIE_DOMAIN
+        value: ""
+      - key: DOCUMENT_STORAGE_PATH
+        value: /var/data/documate/documents
+    # NOTE: Ephemeral container disks lose uploaded/generated PDFs on redeploy/restart.
+    # On paid Render instances, attach a Persistent Disk mounted at /var/data:
+    # disk:
+    #   name: documate-storage
+    #   mountPath: /var/data
+    #   sizeGB: 5

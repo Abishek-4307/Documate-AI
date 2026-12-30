@@ -4,7 +4,7 @@ import logging
 from collections.abc import Generator
 
 from fastapi import HTTPException, status
-from sqlalchemy import Engine, create_engine, text
+from sqlalchemy import Engine, create_engine, pool, text
 from sqlalchemy.exc import ArgumentError, SQLAlchemyError
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
@@ -18,30 +18,39 @@ class Base(DeclarativeBase):
 
 
 def create_db_engine(database_url: str) -> Engine | None:
-    """Create a pooled SQLAlchemy engine for PostgreSQL or return None if invalid/empty."""
+    """Create a pooled SQLAlchemy engine for PostgreSQL/Supabase or return None if invalid/empty."""
     if not database_url:
         logger.warning("DATABASE_URL is not configured; database features unavailable.")
         return None
 
     try:
-        return create_engine(
-            database_url,
-            pool_pre_ping=True,
-            pool_size=settings.DB_POOL_SIZE,
-            max_overflow=settings.DB_MAX_OVERFLOW,
-            pool_timeout=settings.DB_POOL_TIMEOUT,
-            pool_recycle=settings.DB_POOL_RECYCLE,
-            echo=settings.DB_ECHO,
-            connect_args={"connect_timeout": 5}
-            if database_url.startswith("postgresql")
-            else {},
-        )
+        is_pg = database_url.startswith("postgresql")
+        connect_args: dict[str, object] = {}
+        if is_pg:
+            connect_args["connect_timeout"] = 5
+            if settings.DB_SSLMODE and "sslmode=" not in database_url.lower():
+                connect_args["sslmode"] = settings.DB_SSLMODE
+
+        engine_kwargs: dict[str, object] = {
+            "pool_pre_ping": True,
+            "echo": settings.DB_ECHO,
+            "connect_args": connect_args,
+        }
+        if is_pg and settings.DB_USE_NULL_POOL:
+            engine_kwargs["poolclass"] = pool.NullPool
+        else:
+            engine_kwargs["pool_size"] = settings.DB_POOL_SIZE
+            engine_kwargs["max_overflow"] = settings.DB_MAX_OVERFLOW
+            engine_kwargs["pool_timeout"] = settings.DB_POOL_TIMEOUT
+            engine_kwargs["pool_recycle"] = settings.DB_POOL_RECYCLE
+
+        return create_engine(database_url, **engine_kwargs)
     except (ArgumentError, SQLAlchemyError, ModuleNotFoundError) as exc:
         logger.error("Failed to initialize SQLAlchemy engine: %s", exc.__class__.__name__)
         return None
 
 
-engine: Engine | None = create_db_engine(settings.normalized_database_url)
+engine: Engine | None = create_db_engine(settings.effective_database_url)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 

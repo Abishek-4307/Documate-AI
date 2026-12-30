@@ -382,3 +382,9 @@ When `ENVIRONMENT` is set to `development` or `staging`, interactive OpenAPI doc
 - **Hardened Security & Logging:** Enforces HTTP security response headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cache-Control: no-store` on auth/BYOK config routes), rate-limited `/auth/forgot-password` recovery requests, secret-redacting log filtering (`_SensitiveDataFilter` scrubbing API keys, JWTs, and Fernet ciphertexts), strict filename/batch limits on PDF uploads (`max 20` per batch), and protocol-safe external link handling.
 - **Frontend & API Performance:** Lazy-loaded route code splitting (`React.lazy` + `Suspense`) and manual vendor chunking (`vendor-react`, `vendor-pdfjs`, `vendor-icons`) paired with single-pass dashboard AI activity aggregation.
 - **Backup & Recovery:** See [docs/backup_and_recovery.md](docs/backup_and_recovery.md) for PostgreSQL 19 `pg_dump` / `pg_restore`, `backend/storage/` archival, and `AI_ENCRYPTION_KEY` recovery procedures.
+
+## 34. Production Deployment (Phase 18 — Vercel + Render + Supabase)
+
+- **Hosting Topology:** React/Vite frontend on **Vercel** ([vercel.json](frontend/vercel.json)), FastAPI backend on **Render** ([render.yaml](render.yaml)), and managed PostgreSQL on **Supabase** with automated GitHub `main` deployments.
+- **Production Security & Connectivity:** Enforce `ENVIRONMENT=production`, `DEBUG=false`, `PRODUCTION_STRICT_STARTUP=true`, `DB_SSLMODE=require`, `AUTH_COOKIE_SECURE=true`, HTTPS `ALLOWED_ORIGINS`, custom same-site subdomains (`app.<domain>` + `api.<domain>`) or same-origin proxy for reliable HttpOnly cookie auth, and Render Persistent Disk storage (`/var/data/documate/documents`).
+- **Full Documentation:** See [docs/production_deployment.md](docs/production_deployment.md) and [docs/backup_and_recovery.md](docs/backup_and_recovery.md) for complete setup, environment variables, Supabase pooler modes, safe pre-migration backups, and rollback steps.

@@ -3,8 +3,9 @@
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -35,12 +36,18 @@ class Settings(BaseSettings):
     AUTH_COOKIE_NAME: str = Field(default="documate_access_token")
     AUTH_COOKIE_SECURE: bool | None = Field(default=None)
     AUTH_COOKIE_SAMESITE: Literal["lax", "strict", "none"] = Field(default="lax")
+    AUTH_COOKIE_DOMAIN: str | None = Field(default=None)
+    PRODUCTION_STRICT_STARTUP: bool = Field(default=False)
     AUTH_MAX_LOGIN_ATTEMPTS: int = Field(default=5, ge=1, le=50)
     AUTH_LOCKOUT_WINDOW_SECONDS: int = Field(default=300, ge=30, le=3600)
     EMAIL_DELIVERY_ENABLED: bool = Field(default=False)
 
     # Database (Local PostgreSQL or Supabase PostgreSQL)
     DATABASE_URL: str = Field(default="")
+    DB_SSLMODE: Literal[
+        "", "disable", "allow", "prefer", "require", "verify-ca", "verify-full"
+    ] = Field(default="")
+    DB_USE_NULL_POOL: bool = Field(default=False)
     DB_POOL_SIZE: int = Field(default=5, ge=1, le=50)
     DB_MAX_OVERFLOW: int = Field(default=10, ge=0, le=100)
     DB_POOL_TIMEOUT: int = Field(default=30, ge=1, le=120)
@@ -116,6 +123,23 @@ class Settings(BaseSettings):
             return value.strip().lower()
         return value
 
+    @field_validator("AUTH_COOKIE_SAMESITE", mode="before")
+    @classmethod
+    def normalize_samesite(cls, value: str) -> str:
+        """Normalize SameSite cookie attribute strings to lowercase."""
+        if isinstance(value, str):
+            return value.strip().lower()
+        return value
+
+    @model_validator(mode="after")
+    def validate_cookie_security_pair(self) -> "Settings":
+        """Enforce browser requirement: SameSite=None must always pair with Secure=True."""
+        if self.AUTH_COOKIE_SAMESITE == "none" and not self.cookie_secure:
+            raise ValueError(
+                "AUTH_COOKIE_SAMESITE='none' requires AUTH_COOKIE_SECURE=True (HTTPS)."
+            )
+        return self
+
     @property
     def is_production(self) -> bool:
         """Return True when running in production mode."""
@@ -127,6 +151,14 @@ class Settings(BaseSettings):
         if self.AUTH_COOKIE_SECURE is not None:
             return self.AUTH_COOKIE_SECURE
         return self.is_production
+
+    @property
+    def normalized_cookie_domain(self) -> str | None:
+        """Return cleaned cookie domain or None for host-only cookies."""
+        if self.AUTH_COOKIE_DOMAIN is None:
+            return None
+        cleaned = self.AUTH_COOKIE_DOMAIN.strip()
+        return cleaned or None
 
     @property
     def cors_origins(self) -> list[str]:
@@ -149,6 +181,50 @@ class Settings(BaseSettings):
         if url.startswith("postgres://"):
             return "postgresql://" + url[len("postgres://") :]
         return url
+
+    @property
+    def effective_database_url(self) -> str:
+        """Return normalized database URL with appropriate PostgreSQL SSL settings."""
+        url = self.normalized_database_url
+        if not url or not url.startswith("postgresql"):
+            return url
+
+        parts = urlsplit(url)
+        query_items = dict(parse_qsl(parts.query, keep_blank_values=True))
+        if self.DB_SSLMODE:
+            query_items["sslmode"] = self.DB_SSLMODE
+        elif "sslmode" not in query_items and self.is_production:
+            host = (parts.hostname or "").lower()
+            if host not in ("localhost", "127.0.0.1", "::1", ""):
+                query_items["sslmode"] = "require"
+
+        new_query = urlencode(query_items)
+        return urlunsplit(
+            (parts.scheme, parts.netloc, parts.path, new_query, parts.fragment)
+        )
+
+    def production_config_issues(self) -> list[str]:
+        """Return non-secret production readiness warnings/blockers for diagnostics."""
+        issues: list[str] = []
+        if not self.SECRET_KEY or len(self.SECRET_KEY.strip()) < 32:
+            issues.append("SECRET_KEY is missing or shorter than 32 characters.")
+        if not self.AI_ENCRYPTION_KEY or not self.AI_ENCRYPTION_KEY.strip():
+            issues.append("AI_ENCRYPTION_KEY is missing (BYOK key encryption will fail).")
+        if not self.normalized_database_url:
+            issues.append("DATABASE_URL is empty.")
+        if self.DEBUG:
+            issues.append("DEBUG=True should be disabled in production.")
+        if not self.cookie_secure:
+            issues.append("AUTH_COOKIE_SECURE=False is insecure over production HTTPS.")
+
+        origins = self.cors_origins
+        if not origins:
+            issues.append("ALLOWED_ORIGINS has no trusted frontend origins configured.")
+        elif any(o.startswith("http://") for o in origins):
+            issues.append(
+                "ALLOWED_ORIGINS contains a non-HTTPS origin in production."
+            )
+        return issues
 
     @property
     def max_upload_size_bytes(self) -> int:
