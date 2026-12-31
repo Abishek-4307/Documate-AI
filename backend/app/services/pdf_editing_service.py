@@ -44,7 +44,7 @@ from app.services.pdf_organization_service import (
     sanitize_output_filename,
 )
 from app.services.pdf_rich_text_service import PdfRichTextService, RichTextStyle
-from app.services.storage_service import LocalDocumentStorage
+from app.services.storage_service import DocumentStorageBackend, get_document_storage
 
 logger = logging.getLogger(__name__)
 
@@ -92,12 +92,12 @@ class PdfEditingService:
     def __init__(
         self,
         db: Session,
-        storage: LocalDocumentStorage | None = None,
+        storage: DocumentStorageBackend | None = None,
         font_registry: FontRegistryService | None = None,
     ) -> None:
         self.db = db
         self.repo = DocumentRepository(db)
-        self.storage = storage or LocalDocumentStorage()
+        self.storage = storage or get_document_storage()
         self.font_registry = font_registry or get_font_registry()
         self.rich_text_service = PdfRichTextService(font_registry=self.font_registry)
 

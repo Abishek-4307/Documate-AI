@@ -53,7 +53,7 @@ from app.services.ai_reasoning_engine import (
     reasoning_execution_coordinator,
 )
 from app.services.pdf_chunking_service import compute_file_sha256
-from app.services.storage_service import LocalDocumentStorage
+from app.services.storage_service import get_document_storage
 
 logger = logging.getLogger(__name__)
 
@@ -158,7 +158,7 @@ class AiResearchService:
     ) -> None:
         self.db = db
         self.repo = AiResearchRepository(db)
-        self.storage = LocalDocumentStorage()
+        self.storage = get_document_storage()
         self._chat_service = AiChatService(db, provider_factory=provider_factory)
         self._reasoning_engine = MultiStepReasoningEngine()
         self._provider_factory = provider_factory

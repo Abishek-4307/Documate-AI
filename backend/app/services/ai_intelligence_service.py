@@ -91,7 +91,7 @@ from app.services.pdf_chunking_service import (
     extract_and_chunk_pdf,
     normalize_extracted_text,
 )
-from app.services.storage_service import LocalDocumentStorage
+from app.services.storage_service import get_document_storage
 
 logger = logging.getLogger(__name__)
 
@@ -894,7 +894,7 @@ class AiIntelligenceService:
     ) -> None:
         self.db = db
         self.doc_repo = DocumentRepository(db)
-        self.storage = LocalDocumentStorage()
+        self.storage = get_document_storage()
         self._chat_service = AiChatService(db, provider_factory=provider_factory)
 
     def _get_owned_pdf_or_404(

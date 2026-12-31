@@ -1,4 +1,4 @@
-# Render Blueprint for DocuMate AI Backend (FastAPI)
+# Render Free Blueprint for DocuMate AI Backend (FastAPI + Private Supabase Storage)
 # Connect this repository in Render -> New -> Blueprint or configure a Web Service with Root Directory = backend.
 # Configure secret env vars in the Render Dashboard; NEVER commit real credentials here.
 
@@ -6,6 +6,7 @@ services:
   - type: web
     name: documate-ai-backend
     runtime: python
+    plan: free
     rootDir: backend
     buildCommand: pip install --upgrade pip && pip install -r requirements.txt
     startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips='*'
@@ -44,11 +45,13 @@ services:
         value: lax
       - key: AUTH_COOKIE_DOMAIN
         value: ""
-      - key: DOCUMENT_STORAGE_PATH
-        value: /var/data/documate/documents
-    # NOTE: Ephemeral container disks lose uploaded/generated PDFs on redeploy/restart.
-    # On paid Render instances, attach a Persistent Disk mounted at /var/data:
-    # disk:
-    #   name: documate-storage
-    #   mountPath: /var/data
-    #   sizeGB: 5
+      - key: DOCUMENT_STORAGE_BACKEND
+        value: supabase
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SUPABASE_STORAGE_BUCKET
+        value: documate-documents
+      - key: SUPABASE_STORAGE_TIMEOUT_SECONDS
+        value: "30"

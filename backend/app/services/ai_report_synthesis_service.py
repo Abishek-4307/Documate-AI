@@ -57,7 +57,7 @@ from app.services.font_registry_service import FontRegistryService
 from app.services.pdf_chunking_service import compute_file_sha256
 from app.services.pdf_organization_service import derive_output_name, sanitize_output_filename
 from app.services.report_pdf_renderer import ReportPdfRenderer
-from app.services.storage_service import LocalDocumentStorage
+from app.services.storage_service import get_document_storage
 
 logger = logging.getLogger(__name__)
 
@@ -144,7 +144,7 @@ class AiReportSynthesisService:
     ) -> None:
         self.db = db
         self.repo = AiResearchRepository(db)
-        self.storage = LocalDocumentStorage()
+        self.storage = get_document_storage()
         self._chat_service = AiChatService(db, provider_factory=provider_factory)
         self._pdf_renderer = ReportPdfRenderer(font_registry=font_registry)
 

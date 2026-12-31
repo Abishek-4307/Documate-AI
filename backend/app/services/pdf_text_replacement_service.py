@@ -46,7 +46,7 @@ from app.services.pdf_text_extraction_service import (
     normalize_box_dict,
     normalize_point_dict,
 )
-from app.services.storage_service import LocalDocumentStorage
+from app.services.storage_service import DocumentStorageBackend
 
 logger = logging.getLogger(__name__)
 
@@ -870,7 +870,7 @@ class PdfTextReplacementService:
     def __init__(
         self,
         db: Session,
-        storage: LocalDocumentStorage | None = None,
+        storage: DocumentStorageBackend | None = None,
         font_registry: FontRegistryService | None = None,
     ) -> None:
         self.db = db

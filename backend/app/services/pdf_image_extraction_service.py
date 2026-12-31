@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 from app.models.user import User
 from app.services.pdf_editing_service import PdfEditingService
 from app.services.pdf_text_extraction_service import normalize_box_dict
-from app.services.storage_service import LocalDocumentStorage
+from app.services.storage_service import DocumentStorageBackend
 
 logger = logging.getLogger(__name__)
 
@@ -425,7 +425,7 @@ def extract_placement_image_bytes(
 class PdfImageExtractionService:
     """Extracts structured image placements and image previews from user-owned PDFs."""
 
-    def __init__(self, db: Session, storage: LocalDocumentStorage | None = None) -> None:
+    def __init__(self, db: Session, storage: DocumentStorageBackend | None = None) -> None:
         self.db = db
         self.editing_service = PdfEditingService(db, storage=storage)
 

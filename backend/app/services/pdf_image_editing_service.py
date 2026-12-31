@@ -35,7 +35,7 @@ from app.services.pdf_image_extraction_service import (
 )
 from app.services.pdf_organization_service import derive_output_name, sanitize_output_filename
 from app.services.pdf_text_extraction_service import denormalize_box_rect
-from app.services.storage_service import LocalDocumentStorage
+from app.services.storage_service import DocumentStorageBackend
 
 logger = logging.getLogger(__name__)
 
@@ -480,7 +480,7 @@ class PdfImageEditingService:
     def __init__(
         self,
         db: Session,
-        storage: LocalDocumentStorage | None = None,
+        storage: DocumentStorageBackend | None = None,
         rate_limiter: PdfImageEditRateLimiter | None = None,
     ) -> None:
         self.db = db

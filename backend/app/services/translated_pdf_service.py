@@ -35,7 +35,7 @@ from app.services.ai_translation_service import (
 )
 from app.services.ai_translation_history_service import AiTranslationHistoryService
 from app.services.pdf_organization_service import derive_output_name, sanitize_output_filename
-from app.services.storage_service import LocalDocumentStorage
+from app.services.storage_service import get_document_storage
 
 logger = logging.getLogger(__name__)
 
@@ -266,7 +266,7 @@ class TranslatedPdfService:
     def __init__(self, db: Session) -> None:
         self.db = db
         self.doc_repo = DocumentRepository(db)
-        self.storage = LocalDocumentStorage()
+        self.storage = get_document_storage()
 
     def _validate_source_document(
         self,

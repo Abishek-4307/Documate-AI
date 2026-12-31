@@ -13,6 +13,10 @@ from app.core.database import engine
 from app.core.exceptions import register_exception_handlers
 from app.core.logging import configure_logging
 from app.schemas.health import RootResponse
+from app.services.storage_service import (
+    begin_request_temp_scope,
+    cleanup_request_temp_files,
+)
 
 configure_logging(settings.LOG_LEVEL)
 logger = logging.getLogger(__name__)
@@ -35,6 +39,11 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             raise RuntimeError(
                 "Refusing to start in strict production mode with configuration issues: "
                 + "; ".join(issues)
+            )
+        if settings.DOCUMENT_STORAGE_BACKEND == "local":
+            logger.warning(
+                "DOCUMENT_STORAGE_BACKEND=local uses ephemeral container storage on Render Free; "
+                "set DOCUMENT_STORAGE_BACKEND=supabase for persistent cloud PDF storage."
             )
 
     yield
@@ -66,7 +75,11 @@ def create_application() -> FastAPI:
 
     @app.middleware("http")
     async def add_security_headers(request, call_next):
-        response = await call_next(request)
+        temp_token = begin_request_temp_scope()
+        try:
+            response = await call_next(request)
+        finally:
+            cleanup_request_temp_files(temp_token)
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("X-Frame-Options", "DENY")
         response.headers.setdefault(

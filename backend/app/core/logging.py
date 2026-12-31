@@ -12,6 +12,14 @@ _SECRET_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
     ),
     (re.compile(r"(?i)\bBearer\s+[A-Za-z0-9._~+/=-]{8,}"), "Bearer ***REDACTED***"),
     (re.compile(r"\bgAAAAA[A-Za-z0-9_=-]{16,}"), "gAAAAA***REDACTED***"),
+    (
+        re.compile(r"\bsb_secret_[A-Za-z0-9._-]{8,}\b"),
+        "sb_secret_***REDACTED***",
+    ),
+    (
+        re.compile(r"(?i)([?&](?:token|apikey)=)[A-Za-z0-9._~+/=-]{8,}"),
+        r"\1***REDACTED***",
+    ),
 )
 
 _LOG_FORMAT = "%(asctime)s | %(levelname)-8s | %(name)s | %(message)s"

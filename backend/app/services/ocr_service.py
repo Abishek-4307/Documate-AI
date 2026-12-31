@@ -42,7 +42,7 @@ from app.services.pdf_organization_service import (
     parse_page_ranges,
     sanitize_output_filename,
 )
-from app.services.storage_service import LocalDocumentStorage
+from app.services.storage_service import DocumentStorageBackend, get_document_storage
 from app.utils.pdf_validator import (
     CHUNK_SIZE,
     CONTROL_CHARS_RE,
@@ -235,11 +235,11 @@ class OcrService:
     def __init__(
         self,
         db: Session | None = None,
-        storage: LocalDocumentStorage | None = None,
+        storage: DocumentStorageBackend | None = None,
     ) -> None:
         self.db = db
         self.repo = DocumentRepository(db) if db is not None else None
-        self.storage = storage or LocalDocumentStorage()
+        self.storage = storage or get_document_storage()
 
     @staticmethod
     def get_capabilities() -> OcrCapabilitiesResponse:

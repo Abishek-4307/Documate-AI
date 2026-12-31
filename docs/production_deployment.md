@@ -146,8 +146,12 @@ Generate fresh production secrets locally from the **repository root** using the
 | `AUTH_COOKIE_SECURE` | Yes | `true` | Forces `Secure` cookies over HTTPS |
 | `AUTH_COOKIE_SAMESITE` | Yes | `lax` (same-site/proxy) or `none` (cross-site HTTPS) | `none` requires `AUTH_COOKIE_SECURE=true` |
 | `AUTH_COOKIE_DOMAIN` | No | `.<your-domain>` or blank | Set ONLY for shared root-domain subdomains |
-| `DOCUMENT_STORAGE_PATH` | Yes | `/var/data/documate/documents` | Point to mounted Render Persistent Disk |
-| `MAX_UPLOAD_SIZE_MB` | No | `25` | Matches backend validator limit |
+| `DOCUMENT_STORAGE_BACKEND` | Yes | `supabase` (`local` in dev) | Routes PDF persistence to private Supabase Storage instead of ephemeral Render disk |
+| `SUPABASE_URL` | Yes (prod) | `https://<project-ref>.supabase.co` | Backend-only Supabase project URL (NEVER put in `VITE_*`) |
+| `SUPABASE_SERVICE_ROLE_KEY` | Yes (prod) | `<supabase-service-role-key>` | **SECRET:** Backend-only credential; NEVER expose to frontend/Vercel |
+| `SUPABASE_STORAGE_BUCKET` | Yes (prod) | `documate-documents` | Must be created as a **private** bucket (not public) |
+| `SUPABASE_STORAGE_TIMEOUT_SECONDS` | No | `30.0` | Timeout in seconds for Supabase Storage HTTP calls |
+| `MAX_UPLOAD_SIZE_MB` | No | `25` | Matches backend validator & Supabase bucket file size cap |
 | `AI_PROVIDER` / `AI_BASE_URL` | No | `openai` / `https://api.openai.com/v1` | User BYOK keys supplied per user in `/settings/ai` |
 
 ### Vercel Frontend Environment Variables
@@ -170,11 +174,41 @@ A ready-to-use Blueprint is provided in [render.yaml](../render.yaml). Manual Re
    - **Start Command:** `uvicorn main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips='*'`
    - **Health Check Path:** `/api/v1/health`
    - **Auto-Deploy:** Enabled on branch `main`
-3. Attach a **Render Persistent Disk** at mount path `/var/data` (required to preserve uploaded and generated PDFs across deploys and restarts; Render's free container filesystem is ephemeral).
+3. Attach private Supabase Storage configuration (`DOCUMENT_STORAGE_BACKEND=supabase`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_STORAGE_BUCKET=documate-documents`) so **no paid Render Persistent Disk is required**. Render Free container storage is ephemeral; local `storage/` files on Render Free disappear on sleep/redeploy, while Supabase Storage persists documents durably and PDF processing services use short-lived `/tmp` files cleaned up immediately after each request.
 4. Add all Render environment variables from Section 3.
 5. Verify `https://<your-render-service>/api/v1/health` returns HTTP `200` with `"database": "connected"` and `"environment": "production"`.
 
-> **System dependencies note:** Core PDF processing (`pymupdf`, `pypdf`, `pdfplumber`, `python-docx`, `openpyxl`, `python-pptx`, `pyhanko`, `rapidocr-onnxruntime`) installs directly from Python wheels in `requirements.txt`. LibreOffice (for Word/Excel/PowerPoint → PDF conversion) and native Tesseract are optional OS packages not present in Render's default native Python image — if needed, deploy via a custom `Dockerfile` installing `libreoffice-writer` / `tesseract-ocr`.
+> **Render Free & Supabase Free Limitations:** Render Free instances sleep after inactivity (~15 minutes) and allow up to 512 MB RAM with ephemeral disk; cold starts take ~30–60 seconds. Supabase Free Storage includes 1 GB total file storage and monthly egress limits suitable for personal-use PDF libraries. Core PDF tools (`pymupdf`, `pypdf`, `pdfplumber`, `python-docx`, `openpyxl`, `python-pptx`, `pyhanko`, `rapidocr-onnxruntime`) install from Python wheels; LibreOffice and native Tesseract are optional OS packages omitted from Render's default Python runtime.
+
+---
+
+## 4A. Private Supabase Storage Setup & Existing PDF Migration
+
+### Bucket & Security Configuration (Required Manual Steps)
+1. In **Supabase Dashboard → Storage → Buckets**, create a bucket named **`documate-documents`**.
+2. Set **Public bucket = OFF** (private bucket only).
+3. Configure bucket restrictions:
+   - File size limit: **`25 MB`** (`26214400` bytes).
+   - Allowed MIME types: `application/pdf` (plus `application/octet-stream` if needed for legacy uploads).
+4. Do **not** add anonymous `SELECT` / `INSERT` / `DELETE` RLS policies and do **not** expose user PDF tables through the public Supabase Data API without strict backend ownership checks. The FastAPI backend enforces JWT auth + `document.user_id == current_user.id` before every upload, download stream, preview, transformation, or deletion using `{user_id}/{stored_filename}` paths validated against traversal.
+5. Copy `Project URL` → `SUPABASE_URL` and `service_role` secret → `SUPABASE_SERVICE_ROLE_KEY` **only into Render Dashboard env vars** (never into `frontend/`, `.env.example`, or Git).
+
+### Migrating Existing Local PDFs to Supabase Storage
+
+After your PostgreSQL rows are present in Supabase, transfer existing local PDFs safely without touching database records or deleting local files:
+
+```powershell
+# From D:\Documated AI\backend (supply SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in local terminal session or backend/.env):
+cd "D:\Documated AI\backend"
+
+# 1. Preview planned uploads and verify checksums cleanly without uploading
+.\.venv\Scripts\python.exe -m scripts.migrate_local_pdfs_to_supabase --dry-run
+
+# 2. Execute idempotent upload + remote existence, byte-size, and SHA-256 verification
+.\.venv\Scripts\python.exe -m scripts.migrate_local_pdfs_to_supabase
+```
+
+The utility reads each `documents.storage_path` row (for example `{user_id}/{stored_filename}`), skips files already in Supabase Storage with a matching SHA-256 checksum, verifies size + SHA-256 after upload, and never modifies database rows or local files.
 
 ---
 
@@ -197,8 +231,11 @@ SPA routing fallback and HTTP security headers are configured in [frontend/verce
 ## 6. Monitoring, Maintenance & Troubleshooting
 
 - **Health probe:** Poll `GET /api/v1/health` (`200` when Postgres connects, `503` when unreachable).
-- **Render logs:** Watch Render Logs for `Production readiness check:` startup warnings (`SECRET_KEY`, `AI_ENCRYPTION_KEY`, `ALLOWED_ORIGINS`, `DATABASE_URL`). `_SensitiveDataFilter` automatically scrubs API keys, Bearer tokens, and Fernet ciphertexts.
-- **502 / Network Timeout after idle:** Free/Starter Render instances sleep on inactivity (~15 min). Axios base timeout (`15s`) and upload/AI timeouts (`30s–240s`) tolerate brief wakeups, or upgrade Render plan to keep instances warm.
+- **Render logs:** Watch Render Logs for `Production readiness check:` startup warnings (`SECRET_KEY`, `AI_ENCRYPTION_KEY`, `ALLOWED_ORIGINS`, `DATABASE_URL`). `_SensitiveDataFilter` automatically scrubs API keys, Bearer tokens, Fernet ciphertexts, and signed query tokens.
+- **Storage errors (`404` / `500` on document download or processing):**
+  - `404 Document file is unavailable`: Run `scripts.migrate_local_pdfs_to_supabase --dry-run` to confirm the document's `storage_path` exists inside private bucket `documate-documents`.
+  - `Document storage upload failed (status 401/403)`: Verify `SUPABASE_SERVICE_ROLE_KEY` and `SUPABASE_URL` match the active Supabase project and bucket name (`SUPABASE_STORAGE_BUCKET=documate-documents`).
+  - `502` / Network Timeout after idle: Render Free instances sleep after ~15 min inactivity; Axios uses a `15s` base timeout (`30s–240s` for upload/AI endpoints).
 - **401 immediately after login:** Check `ALLOWED_ORIGINS` exact scheme/host match (no trailing `/`), `AUTH_COOKIE_SECURE=true`, and cross-origin `SameSite` vs custom domain topology (Section 1).
 - **BYOK decryption failure (`InvalidToken`):** Indicates `AI_ENCRYPTION_KEY` changed or was cleared. Restore the exact original `AI_ENCRYPTION_KEY`.
 - **Rollback:** Use Vercel **Deployments → Promote/Rollback** and Render **Manual Deploy → Earlier Commit**, keeping `AI_ENCRYPTION_KEY` untouched and using pre-migration `pg_dump` archives for database restoration (see [backup_and_recovery.md](backup_and_recovery.md)).

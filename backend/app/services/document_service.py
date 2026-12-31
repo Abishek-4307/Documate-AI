@@ -4,9 +4,11 @@ from datetime import date, datetime, timezone
 import logging
 import math
 from pathlib import Path
+from urllib.parse import quote
 import uuid
 
 from fastapi import HTTPException, UploadFile, status
+from fastapi.responses import FileResponse, StreamingResponse
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -26,7 +28,11 @@ from app.schemas.document import (
     UpdateDocumentRequest,
 )
 from app.services.activity_recorder import record_activity_safe
-from app.services.storage_service import LocalDocumentStorage
+from app.services.storage_service import (
+    DocumentStorageBackend,
+    LocalDocumentStorage,
+    get_document_storage,
+)
 from app.utils.pdf_validator import read_and_validate_pdf
 
 logger = logging.getLogger(__name__)
@@ -38,10 +44,10 @@ class DocumentService:
     def __init__(
         self,
         db: Session,
-        storage: LocalDocumentStorage | None = None,
+        storage: DocumentStorageBackend | None = None,
     ) -> None:
         self.repo = DocumentRepository(db)
-        self.storage = storage or LocalDocumentStorage()
+        self.storage = storage or get_document_storage()
 
     async def upload_single(
         self,
@@ -294,6 +300,48 @@ class DocumentService:
                 detail="Document file is unavailable.",
             )
         return resolved, document.original_filename, document.mime_type
+
+    def get_download_response(
+        self,
+        document_id: uuid.UUID,
+        current_user: User,
+    ) -> FileResponse | StreamingResponse:
+        """Return zero-copy FileResponse locally or bounded-memory StreamingResponse for cloud storage."""
+        document = self.get_document(document_id, current_user)
+        if isinstance(self.storage, LocalDocumentStorage):
+            resolved = self.storage.resolve_existing_file(document.storage_path)
+            if resolved is None:
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND,
+                    detail="Document file is unavailable.",
+                )
+            return FileResponse(
+                path=resolved,
+                media_type=document.mime_type,
+                filename=document.original_filename,
+                content_disposition_type="attachment",
+            )
+
+        metadata = self.storage.get_file_metadata(document.storage_path)
+        if metadata is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Document file is unavailable.",
+            )
+        safe_ascii = document.original_filename.replace('"', "").replace("\n", "").replace("\r", "")
+        encoded_utf8 = quote(document.original_filename)
+        headers = {
+            "Content-Disposition": (
+                f'attachment; filename="{safe_ascii}"; filename*=UTF-8\'\'{encoded_utf8}'
+            )
+        }
+        if metadata.size_bytes is not None:
+            headers["Content-Length"] = str(metadata.size_bytes)
+        return StreamingResponse(
+            self.storage.open_stream(document.storage_path),
+            media_type=document.mime_type,
+            headers=headers,
+        )
 
     def delete_document(self, document_id: uuid.UUID, current_user: User) -> None:
         """Delete user-owned document record and its physical stored file safely."""

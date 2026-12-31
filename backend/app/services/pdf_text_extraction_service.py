@@ -19,7 +19,7 @@ from app.services.font_registry_service import (
     get_font_registry,
 )
 from app.services.pdf_editing_service import PdfEditingService
-from app.services.storage_service import LocalDocumentStorage
+from app.services.storage_service import DocumentStorageBackend
 
 logger = logging.getLogger(__name__)
 
@@ -516,7 +516,7 @@ class PdfTextExtractionService:
     def __init__(
         self,
         db: Session,
-        storage: LocalDocumentStorage | None = None,
+        storage: DocumentStorageBackend | None = None,
         font_registry: FontRegistryService | None = None,
     ) -> None:
         self.db = db

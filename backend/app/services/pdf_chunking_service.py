@@ -13,7 +13,7 @@ import pymupdf
 from app.core.config import settings
 from app.models.document import Document
 from app.services.ocr_service import OcrService
-from app.services.storage_service import LocalDocumentStorage
+from app.services.storage_service import LocalDocumentStorage, get_document_storage
 
 logger = logging.getLogger(__name__)
 
@@ -147,7 +147,14 @@ def extract_and_chunk_pdf(
         )
 
     resolved_path = file_path.resolve()
-    if not resolved_path.is_relative_to(LocalDocumentStorage().base_dir) or not resolved_path.is_file():
+    active_storage = get_document_storage()
+    if (
+        not (
+            active_storage.is_managed_local_path(resolved_path)
+            or LocalDocumentStorage().is_managed_local_path(resolved_path)
+        )
+        or not resolved_path.is_file()
+    ):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Source PDF file is unavailable on storage.",

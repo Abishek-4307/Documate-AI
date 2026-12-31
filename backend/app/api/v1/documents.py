@@ -4,7 +4,7 @@ from datetime import date
 import uuid
 
 from fastapi import APIRouter, Depends, File, Query, UploadFile, status
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from sqlalchemy.orm import Session
 
 from app.api.dependencies import get_current_user
@@ -162,23 +162,16 @@ def get_document_details(
 
 @router.get(
     "/{document_id}/download",
+    response_model=None,
     summary="Download an uploaded PDF document",
 )
 def download_document(
     document_id: uuid.UUID,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
-) -> FileResponse:
+) -> FileResponse | StreamingResponse:
     """Stream the requested PDF file if owned by the authenticated user."""
-    file_path, original_filename, mime_type = DocumentService(db).get_download_target(
-        document_id, current_user
-    )
-    return FileResponse(
-        path=file_path,
-        media_type=mime_type,
-        filename=original_filename,
-        content_disposition_type="attachment",
-    )
+    return DocumentService(db).get_download_response(document_id, current_user)
 
 
 @router.delete(

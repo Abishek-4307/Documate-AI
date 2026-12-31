@@ -26,7 +26,7 @@ from app.services.pdf_organization_service import (
     derive_output_name,
     sanitize_output_filename,
 )
-from app.services.storage_service import LocalDocumentStorage
+from app.services.storage_service import DocumentStorageBackend, get_document_storage
 
 logger = logging.getLogger(__name__)
 
@@ -55,11 +55,11 @@ class PdfCompressionService:
     def __init__(
         self,
         db: Session,
-        storage: LocalDocumentStorage | None = None,
+        storage: DocumentStorageBackend | None = None,
     ) -> None:
         self.db = db
         self.repo = DocumentRepository(db)
-        self.storage = storage or LocalDocumentStorage()
+        self.storage = storage or get_document_storage()
 
     def _load_owned_pdf(
         self,

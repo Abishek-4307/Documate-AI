@@ -1,5 +1,6 @@
 """Application settings loaded from environment variables."""
 
+import re
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
@@ -7,6 +8,23 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_SUPABASE_SERVICE_SUFFIX_RE = re.compile(
+    r"/(?:rest|storage|auth|functions|graphql|realtime)/v1(?:/.*)?$",
+    re.IGNORECASE,
+)
+
+
+def normalize_supabase_project_url(raw_url: str) -> str:
+    """Normalize a Supabase project URL back to its root base URL."""
+    cleaned = raw_url.strip()
+    if not cleaned:
+        return ""
+    parts = urlsplit(cleaned)
+    if not parts.scheme or not parts.netloc:
+        return cleaned.rstrip("/")
+    path = _SUPABASE_SERVICE_SUFFIX_RE.sub("", parts.path).rstrip("/")
+    return urlunsplit((parts.scheme.lower(), parts.netloc, path, "", ""))
 
 
 class Settings(BaseSettings):
@@ -54,10 +72,15 @@ class Settings(BaseSettings):
     DB_POOL_RECYCLE: int = Field(default=1800, ge=60)
     DB_ECHO: bool = Field(default=False)
 
-    # Document Upload & Local Storage
+    # Document Upload & Storage (Local filesystem or Private Supabase Storage)
     MAX_UPLOAD_SIZE_MB: int = Field(default=25, ge=1, le=200)
     MAX_PDF_PAGES: int = Field(default=500, ge=1, le=10000)
+    DOCUMENT_STORAGE_BACKEND: Literal["local", "supabase"] = Field(default="local")
     DOCUMENT_STORAGE_PATH: str = Field(default="storage/documents")
+    SUPABASE_URL: str = Field(default="")
+    SUPABASE_SERVICE_ROLE_KEY: str = Field(default="", repr=False)
+    SUPABASE_STORAGE_BUCKET: str = Field(default="documate-documents")
+    SUPABASE_STORAGE_TIMEOUT_SECONDS: float = Field(default=30.0, ge=5.0, le=300.0)
 
     # OCR & Document Scanning (Phase 10)
     OCR_DEFAULT_DPI: int = Field(default=200, ge=100, le=400)
@@ -131,6 +154,14 @@ class Settings(BaseSettings):
             return value.strip().lower()
         return value
 
+    @field_validator("DOCUMENT_STORAGE_BACKEND", mode="before")
+    @classmethod
+    def normalize_storage_backend(cls, value: str) -> str:
+        """Normalize storage backend option strings to lowercase."""
+        if isinstance(value, str):
+            return value.strip().lower()
+        return value
+
     @model_validator(mode="after")
     def validate_cookie_security_pair(self) -> "Settings":
         """Enforce browser requirement: SameSite=None must always pair with Secure=True."""
@@ -139,6 +170,32 @@ class Settings(BaseSettings):
                 "AUTH_COOKIE_SAMESITE='none' requires AUTH_COOKIE_SECURE=True (HTTPS)."
             )
         return self
+
+    @model_validator(mode="after")
+    def validate_supabase_storage_settings(self) -> "Settings":
+        """Validate required Supabase credentials and bucket naming when supabase storage is selected."""
+        if self.DOCUMENT_STORAGE_BACKEND != "supabase":
+            return self
+        url = self.normalized_supabase_url
+        if not url.startswith("https://"):
+            raise ValueError(
+                "SUPABASE_URL must be a valid https:// project URL when DOCUMENT_STORAGE_BACKEND='supabase'."
+            )
+        if not self.SUPABASE_SERVICE_ROLE_KEY.strip():
+            raise ValueError(
+                "SUPABASE_SERVICE_ROLE_KEY is required when DOCUMENT_STORAGE_BACKEND='supabase'."
+            )
+        bucket = self.SUPABASE_STORAGE_BUCKET.strip()
+        if not re.fullmatch(r"[a-z0-9][a-z0-9._-]{1,61}[a-z0-9]", bucket):
+            raise ValueError(
+                "SUPABASE_STORAGE_BUCKET must be a valid private bucket name."
+            )
+        return self
+
+    @property
+    def normalized_supabase_url(self) -> str:
+        """Return cleaned Supabase project URL without /rest/v1, /storage/v1, or trailing slashes."""
+        return normalize_supabase_project_url(self.SUPABASE_URL)
 
     @property
     def is_production(self) -> bool:

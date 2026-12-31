@@ -52,7 +52,7 @@ from app.services.pdf_chunking_service import (
     compute_file_sha256,
     extract_and_chunk_pdf,
 )
-from app.services.storage_service import LocalDocumentStorage
+from app.services.storage_service import get_document_storage
 
 logger = logging.getLogger(__name__)
 
@@ -203,7 +203,7 @@ class AiChatService:
         self.db = db
         self.doc_repo = DocumentRepository(db)
         self.ai_repo = AiChatRepository(db)
-        self.storage = LocalDocumentStorage()
+        self.storage = get_document_storage()
         self._provider_factory = provider_factory
 
     def resolve_user_ai_provider(self, current_user: User) -> BaseAIProvider:

@@ -116,6 +116,8 @@ Existing phase checkpoint backups in the project root (such as `documate_ai_befo
 - Store `AI_ENCRYPTION_KEY` and `SECRET_KEY` in an offline encrypted password vault immediately upon generation.
 - **Never rotate `AI_ENCRYPTION_KEY`** without first decrypting/re-encrypting stored user BYOK keys; losing it invalidates all saved OpenAI keys.
 
-### Render Persistent Storage & Rollbacks
-- On Render, store PDFs on a mounted persistent disk (`DOCUMENT_STORAGE_PATH=/var/data/documate/documents`); ephemeral container disks wipe `storage/` on every deploy or instance sleep.
+### Supabase Storage Backups & Render Free Ephemeral Filesystem
+- On **Render Free**, local container storage is ephemeral; configure `DOCUMENT_STORAGE_BACKEND=supabase` (`documate-documents` private bucket) so uploaded and generated PDFs survive Render restarts/deploys.
+- Back up private PDF files periodically by syncing objects from your local archive (`backend/storage/documents/`) or downloading objects from `documate-documents` via authenticated backend scripts into encrypted local backups alongside your PostgreSQL `pg_dump` snapshot.
+- If migrating back from local disk or recovering a new Supabase project, re-run `.\backend\.venv\Scripts\python.exe -m scripts.migrate_local_pdfs_to_supabase` cleanly to restore missing PDFs matching DB `storage_path` records.
 - For code rollbacks: re-deploy the prior verified Git commit on Vercel (**Deployments -> Promote / Instant Rollback**) and Render (**Events / Manual Deploy -> Prior Commit**). Schema rollbacks should prefer restoring the pre-migration `pg_dump` archive over destructive `alembic downgrade` operations on live data.

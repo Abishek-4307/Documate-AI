@@ -37,7 +37,7 @@ from app.services.pdf_organization_service import (
     resolve_page_selection,
     sanitize_output_filename,
 )
-from app.services.storage_service import LocalDocumentStorage
+from app.services.storage_service import DocumentStorageBackend, get_document_storage
 
 logger = logging.getLogger(__name__)
 
@@ -200,11 +200,11 @@ class PdfPageManagementService:
     def __init__(
         self,
         db: Session,
-        storage: LocalDocumentStorage | None = None,
+        storage: DocumentStorageBackend | None = None,
         rate_limiter: PdfPageManagementRateLimiter | None = None,
     ) -> None:
         self.db = db
-        self.storage = storage or LocalDocumentStorage()
+        self.storage = storage or get_document_storage()
         self.repo = DocumentRepository(db)
         self.editing_service = PdfEditingService(db, storage=self.storage)
         self.rate_limiter = rate_limiter or PAGE_MANAGEMENT_RATE_LIMITER

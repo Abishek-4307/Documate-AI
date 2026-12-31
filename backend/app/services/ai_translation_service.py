@@ -55,7 +55,7 @@ from app.services.ai_translation_history_service import (
 from app.services.ocr_service import OcrService
 from app.services.pdf_chunking_service import normalize_extracted_text, split_text_with_overlap
 from app.services.pdf_organization_service import resolve_page_selection
-from app.services.storage_service import LocalDocumentStorage
+from app.services.storage_service import get_document_storage
 
 logger = logging.getLogger(__name__)
 
@@ -567,7 +567,7 @@ class AiTranslationService:
     ) -> None:
         self.db = db
         self.doc_repo = DocumentRepository(db) if db is not None else None
-        self.storage = LocalDocumentStorage()
+        self.storage = get_document_storage()
         self._chat_service = (
             AiChatService(db, provider_factory=provider_factory)
             if db is not None
